@@ -134,6 +134,32 @@ namespace NetLicensingClient.Entities
             public const String TYPE_APIKEY = "APIKEY";
         }
 
+        public class Bundle
+        {
+            internal const String ENDPOINT_PATH = "bundle";
+            internal const String ENDPOINT_PATH_OBTAIN = "obtain";
+            internal const String TYPE_NAME = "Bundle";
+            internal const String DESCRIPTION = "description";
+            internal const String LICENSE_TEMPLATE_NUMBERS = "licenseTemplateNumbers";
+            internal const String STALE_LICENSE_TEMPLATE_NUMBERS = "staleLicenseTemplateNumbers";
+        }
+
+        public class Notification
+        {
+            internal const String ENDPOINT_PATH = "notification";
+            internal const String TYPE_NAME = "Notification";
+            internal const String PROTOCOL = "protocol";
+            internal const String EVENTS = "events";
+            internal const String ENDPOINT = "endpoint";
+            internal const String PAYLOAD = "payload";
+
+            public const String PROTOCOL_WEBHOOK = "WEBHOOK";
+
+            public const String EVENT_LICENSEE_CREATED = "LICENSEE_CREATED";
+            public const String EVENT_LICENSE_CREATED = "LICENSE_CREATED";
+            public const String EVENT_WARNING_LEVEL_CHANGED = "WARNING_LEVEL_CHANGED";
+        }
+
         public class Utility
         {
             internal const String ENDPOINT_PATH = "utility";

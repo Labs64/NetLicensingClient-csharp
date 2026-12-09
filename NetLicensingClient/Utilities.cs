@@ -34,6 +34,12 @@ namespace NetLicensingClient.RestController
             return dict;
         }
 
+        /// <summary>Splits a comma separated property value.</summary>
+        public static List<String> splitList(String value)
+        {
+            return (value ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).ToList();
+        }
+
         public static List<T> toList<T>(netlicensing source, Func<item, T> convert)
         {
             return source.items.item == null ? new List<T>() : source.items.item.Select(convert).ToList();
