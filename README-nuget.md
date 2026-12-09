@@ -1,63 +1,39 @@
-C# wrapper for Labs64 NetLicensing [RESTful API](https://netlicensing.io/wiki/restful-api)
+C# client for the [NetLicensing RESTful API](https://netlicensing.io/wiki/restful-api). Use it to check licenses from your application and to manage products, licensees and licenses from your back office.
 
-## How to Use
+Runs on .NET Framework 4.6.2+, .NET Standard 2.0 and .NET 8+. Every call exists in a blocking form and as an `...Async` method.
 
-This minimal example shows how to trigger validation request using APIKey identification.
-
-```csharp
-ValidationParameters validationParameters = new ValidationParameters();
-validationParameters.setProductNumber("yourProductNumber");
-validationParameters.put("yourProductModuleNumber", "paramKey", "paramValue");
-
-Context context = new Context();
-context.securityMode = SecurityMode.APIKEY_IDENTIFICATION;
-context.apiKey = "apiKeyNumber";
-ValidationResult validationResult = LicenseeService.validate(context, "yourLicenseeNumber", validationParameters);
-```
-
-## Async
-
-Every service method has an `...Async` counterpart that takes an optional `CancellationToken`:
+## Validate a license
 
 ```csharp
+using NetLicensingClient;
+using NetLicensingClient.Entities;
+
 var context = new Context
 {
     securityMode = SecurityMode.APIKEY_IDENTIFICATION,
-    apiKey = "yourApiKey"
+    apiKey = "YOUR_API_KEY"
 };
 
 var parameters = new ValidationParameters();
-parameters.setProductNumber("yourProductNumber");
+parameters.setProductNumber("P001");
 
-ValidationResult result = await LicenseeService.validateAsync(context, "yourLicenseeNumber", parameters, cancellationToken);
-List<Product> products = await ProductService.listAsync(context, cancellationToken: cancellationToken);
+ValidationResult result = await LicenseeService.validateAsync(context, "CUSTOMER-42", parameters);
+
+Composition module = result.getProductModuleValidation("M001");
+bool valid = module.properties.ContainsKey("valid") && module["valid"].value == "true";
 ```
 
-Errors are reported as `NetLicensingException`, as in the synchronous methods. The `InnerException` of the async methods is an `HttpRequestException` or a `TimeoutException` (the synchronous methods use `WebException`). Cancelling the token throws `OperationCanceledException`.
+Set `context.publicKey` to check signed responses. `ValidationService.retrieveValidationFile` and `ValidationService.validateOffline` let your application keep working without a connection.
 
-## Bundles and notifications
+## What else it covers
 
-```csharp
-// Create licenses for a licensee from all license templates of a bundle
-List<License> licenses = BundleService.obtain(context, "yourBundleNumber", "yourLicenseeNumber");
+Products, product modules, license templates, licensees, licenses, bundles, transactions, tokens (shop and customer portal links), payment methods, notifications (webhooks), countries, currencies, the pricing table and reports: every operation of the [NetLicensing API](https://netlicensing.io/NetLicensing-API/) except the deprecated `GET` form of validate.
 
-// Call a webhook whenever a license is created
-Notification notification = NotificationService.create(context, new Notification
-{
-    name = "License created",
-    active = true,
-    protocol = Constants.Notification.PROTOCOL_WEBHOOK,
-    events = new List<string> { Constants.Notification.EVENT_LICENSE_CREATED },
-    endpoint = "https://example.com/hook"
-});
-```
+Lists return a `Page<T>` with paging information. Failures throw `NetLicensingException` with the HTTP `statusCode` and NetLicensing's `errorId`, for example `NotFoundException`.
 
-## 📖 Wiki
+## Documentation
 
-Visit NetLicensing [Wiki](https://netlicensing.io/wiki/) for setup and configuration tips, as well as examples on how to use licensing models.
-
-## Links
-
-- NetLicensing Website: [netlicensing.io](https://netlicensing.io)
-- RESTful API: [https://netlicensing.io/wiki/restful-api](https://netlicensing.io/wiki/restful-api)
-- GitHub Repo: [Labs64/NetLicensingClient-csharp](https://github.com/Labs64/NetLicensingClient-csharp)
+- [Usage guide](https://github.com/Labs64/NetLicensingClient-csharp#readme)
+- [Changelog](https://github.com/Labs64/NetLicensingClient-csharp/blob/master/CHANGELOG.md)
+- [NetLicensing wiki](https://netlicensing.io/wiki/)
+- [API reference](https://netlicensing.io/NetLicensing-API/)
