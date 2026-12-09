@@ -59,7 +59,7 @@ namespace NetLicensingClient
             netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.Transaction.ENDPOINT_PATH + "/" + number, updateTransaction.ToDictionary());
             return new Transaction(output.items.item[0]);
         }
-    
+
         /// <summary>
         /// Sends the order confirmation e-mail for the transaction to the customer.
         /// </summary>
@@ -72,6 +72,5 @@ namespace NetLicensingClient
         {
             return Constants.Transaction.ENDPOINT_PATH + "/" + number + "/" + Constants.Transaction.ENDPOINT_PATH_SEND_ORDER_CONFIRMATION;
         }
+    }
 }
-}
-

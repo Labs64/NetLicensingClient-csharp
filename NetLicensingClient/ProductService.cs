@@ -65,8 +65,7 @@ namespace NetLicensingClient
         /// </summary>
         public static void delete(Context context, String number, bool forceCascade)
         {
-            String strCascade = Convert.ToString(forceCascade).ToLower();
-            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.Product.ENDPOINT_PATH + "/" + number, Utilities.forceCascadeToDict(forceCascade));
+            NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.Product.ENDPOINT_PATH + "/" + number, Utilities.forceCascadeToDict(forceCascade));
         }
 
     

@@ -76,5 +76,5 @@ namespace NetLicensingClient
             netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.Utility.ENDPOINT_PATH + "/" + Constants.Utility.CURRENCIES, null);
             return namesOfType(output, Constants.Utility.CURRENCY_TYPE);
         }
-}
+    }
 }
