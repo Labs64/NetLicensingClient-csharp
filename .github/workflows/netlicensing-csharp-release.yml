@@ -45,7 +45,9 @@ jobs:
       run: dotnet build --no-restore ./NetLicensingClient/NetLicensingClient.csproj --configuration Release
     - name: Pack
       run: dotnet pack --no-build --no-restore ./NetLicensingClient/NetLicensingClient.csproj --configuration Release --output artifacts
-    - name: Log in to NuGet
+    # Trusted Publishing: swaps the job's GitHub identity for a NuGet key that expires after one hour.
+    # No NuGet key is stored in the repository.
+    - name: Get a short-lived NuGet key
       id: login
       uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
       with:

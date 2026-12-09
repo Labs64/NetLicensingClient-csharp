@@ -266,7 +266,8 @@ dotnet run --project NetLicensingClient-demo                         # full roun
 The public API must stay compatible with the previous release: `dotnet pack` fails if a change breaks it.
 
 Releases are published to NuGet from `master` when CI passes and the version in
-`NetLicensingClient/NetLicensingClient.csproj` is new. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+`NetLicensingClient/NetLicensingClient.csproj` is new. What changed in each version is in the
+[GitHub releases](https://github.com/Labs64/NetLicensingClient-csharp/releases).
 
 ## Support
 

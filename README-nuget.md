@@ -34,6 +34,6 @@ Lists return a `Page<T>` with paging information. Failures throw `NetLicensingEx
 ## Documentation
 
 - [Usage guide](https://github.com/Labs64/NetLicensingClient-csharp#readme)
-- [Changelog](https://github.com/Labs64/NetLicensingClient-csharp/blob/master/CHANGELOG.md)
+- [Release notes](https://github.com/Labs64/NetLicensingClient-csharp/releases)
 - [NetLicensing wiki](https://netlicensing.io/wiki/)
 - [API reference](https://netlicensing.io/NetLicensing-API/)
