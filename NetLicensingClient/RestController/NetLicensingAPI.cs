@@ -105,10 +105,8 @@ namespace NetLicensingClient.RestController
                             // missing Seek() method. Therefore, copy responseStream to MemoryStream which
                             // can be used for deserializing XML data as well as verification of signature.
                             var responseStream = response.GetResponseStream();
-                            //responsePayload = deserialize(response.GetResponseStream());
                             var memoryStream = new MemoryStream();
                             responseStream.CopyTo(memoryStream);
-                            //responsePayload = deserialize(responseStream);
                             responsePayload = readResponse(context, memoryStream);
                             memoryStream.Dispose();
                             responseStream.Dispose();

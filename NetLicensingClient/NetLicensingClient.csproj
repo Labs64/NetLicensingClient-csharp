@@ -28,7 +28,7 @@
     <Owners>Labs64</Owners>
     <PackageProjectUrl>https://netlicensing.io</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Labs64/NetLicensingClient-csharp</RepositoryUrl>
-    <PackageReleaseNotes>https://netlicensing.io/wiki/changelog</PackageReleaseNotes>
+    <PackageReleaseNotes>https://github.com/Labs64/NetLicensingClient-csharp/releases</PackageReleaseNotes>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <Summary>C# wrapper for Labs64 NetLicensing RESTful API</Summary>
     <PackageTags>Labs64 NetLicensing LaaS Licensing-as-a-Service entitlement software-licensing licensing license license-management validation activation concurrent floating metered-consumption node-locked subscription pay-per-use pricing-table membership</PackageTags>

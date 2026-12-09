@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NetLicensingClient.Entities;
 using NetLicensingClient.RestController;
+using Method = NetLicensingClient.RestController.NetLicensingAPI.Method;
 
 namespace NetLicensingClient
 {
@@ -18,15 +19,17 @@ namespace NetLicensingClient
         /// <summary>Asynchronous version of <c>retrieveValidationFile</c>.</summary>
         public static Task<String> retrieveValidationFileAsync(Context context, String number, ValidationParameters validationParameters, CancellationToken cancellationToken = default)
         {
-            return NetLicensingAPI.requestXmlAsync(context, NetLicensingAPI.Method.POST, validatePath(number), convertValidationParameters(validationParameters), cancellationToken);
+            return NetLicensingAPI.requestXmlAsync(
+                context, Method.POST, validatePath(number), convertValidationParameters(validationParameters), cancellationToken);
         }
 
         /// <summary>Asynchronous version of <c>validate</c> with a custom timeout.</summary>
         public static async Task<ValidationResult> validateAsync(Context context, String number, ValidationParameters validationParameters, int timeoutInMilliseconds, CancellationToken cancellationToken = default)
         {
-            netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.POST,
-                Constants.Licensee.ENDPOINT_PATH + "/" + number + "/" + Constants.Licensee.ENDPOINT_PATH_VALIDATE,
-                convertValidationParameters(validationParameters), cancellationToken, timeoutInMilliseconds).ConfigureAwait(false);
+            netlicensing output = await NetLicensingAPI.requestAsync(
+                context, Method.POST, validatePath(number), convertValidationParameters(validationParameters),
+                cancellationToken, timeoutInMilliseconds)
+                .ConfigureAwait(false);
             return convertValidationResult(output);
         }
     }
