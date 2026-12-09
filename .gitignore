@@ -114,3 +114,9 @@ UpgradeLog*.XML
 *.userprefs
 UpgradeLog*.htm
 .idea/
+
+# Local tools and output
+.idea/
+.DS_Store
+artifacts/
+coverage*.xml
