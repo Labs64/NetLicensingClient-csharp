@@ -11,7 +11,7 @@ using NetLicensingClient.Utils;
 
 namespace NetLicensingClient.RestController
 {
-    class NetLicensingAPI
+    static partial class NetLicensingAPI
     {
         public enum Method { GET, POST, DELETE };
 
@@ -32,26 +32,7 @@ namespace NetLicensingClient.RestController
             // https://issues.apache.org/bugzilla/show_bug.cgi?id=47087
             ServicePointManager.Expect100Continue = false;
 
-            StringBuilder requestPayload = new StringBuilder();
-            if (parameters != null)
-            {
-                bool first = true;
-                foreach (KeyValuePair<String, String> param in parameters)
-                {
-                    if (first)
-                    {
-                        first = false;
-                    }
-                    else
-                    {
-                        requestPayload.Append("&");
-                    }
-
-                    requestPayload.Append(WebUtility.UrlEncode(Regex.Replace(param.Key, "discount[[0-9]+]", "discount")));
-                    requestPayload.Append("=");
-                    requestPayload.Append(WebUtility.UrlEncode(param.Value));
-                }
-            }
+            String requestPayload = buildPayload(parameters);
             String urlParam = "";
             String requestBody = null;
             if (requestPayload.Length > 0)
@@ -60,16 +41,16 @@ namespace NetLicensingClient.RestController
                 {
                     case Method.GET:
                     case Method.DELETE:
-                        urlParam = "?" + requestPayload.ToString();
+                        urlParam = "?" + requestPayload;
                         break;
                     case Method.POST:
-                        requestBody = requestPayload.ToString();
+                        requestBody = requestPayload;
                         break;
                 }
             }
 
             HttpWebRequest request = WebRequest.Create(context.baseUrl + "/" + path + urlParam) as HttpWebRequest;
-            request.UserAgent = "NetLicensing/C# " + Constants.NETLICENSING_VERSION + "/"+ System.Environment.Version + " (https://netlicensing.io)";
+            request.UserAgent = userAgent();
 
             switch (method)
             {
@@ -128,22 +109,7 @@ namespace NetLicensingClient.RestController
                             var memoryStream = new MemoryStream();
                             responseStream.CopyTo(memoryStream);
                             //responsePayload = deserialize(responseStream);
-                            memoryStream.Position = 0;
-                            responsePayload = deserialize(memoryStream);
-
-                            // verify signature
-                            if (!string.IsNullOrEmpty(context.publicKey) && !string.IsNullOrEmpty(context.apiKey))
-                            {
-                                memoryStream.Position = 0;
-                                using (StreamReader reader = new StreamReader(memoryStream))
-                                {
-                                    var responseString = reader.ReadToEnd();
-                                    if (!SignatureUtils.check(responseString, context.publicKey))
-                                    {
-                                        throw new NetLicensingException("XML signature could not be verified");
-                                    }
-                                }
-                            }
+                            responsePayload = readResponse(context, memoryStream);
                             memoryStream.Dispose();
                             responseStream.Dispose();
                             break;
@@ -159,47 +125,88 @@ namespace NetLicensingClient.RestController
             catch (WebException ex)
             {
                 #region HTTP and NetLicensing errors conversion to Exception
-                String plainTextResponse = null;
+                byte[] errorBody = null;
                 using (HttpWebResponse response = ex.Response as HttpWebResponse)
                 {
                     if (response != null)
                     {
                         if (response.ContentLength > 0)
                         {
-                            try
-                            {
-                                responsePayload = deserialize(response.GetResponseStream());
-                            }
-                            catch (Exception)
-                            {
-                                // Ignore deserialization errors - response is not necessarily formatted as NetLicensing
-                                response.GetResponseStream().Seek(0, SeekOrigin.Begin);
-                                using (var reader = new StreamReader(response.GetResponseStream()))
-                                {
-                                    plainTextResponse = reader.ReadToEnd();
-                                }
-                            }
+                            var buffer = new MemoryStream();
+                            response.GetResponseStream().CopyTo(buffer);
+                            errorBody = buffer.ToArray();
                         }
                         response.Close();
                     }
                 }
-                StringBuilder messages = new StringBuilder();
-                messages.AppendLine("Bad request to the NetLicensingAPI:");
-                if (responsePayload != null)
+                throw new NetLicensingException(errorMessage(errorBody), ex);
+                #endregion
+            }
+            return responsePayload;
+        }
+
+        private static String buildPayload(Dictionary<String, String> parameters)
+        {
+            StringBuilder payload = new StringBuilder();
+            if (parameters != null)
+            {
+                foreach (KeyValuePair<String, String> param in parameters)
                 {
-                    foreach (info i in responsePayload.infos)
+                    if (payload.Length > 0)
+                    {
+                        payload.Append("&");
+                    }
+
+                    payload.Append(WebUtility.UrlEncode(Regex.Replace(param.Key, "discount[[0-9]+]", "discount")));
+                    payload.Append("=");
+                    payload.Append(WebUtility.UrlEncode(param.Value));
+                }
+            }
+            return payload.ToString();
+        }
+
+        private static String userAgent()
+        {
+            return "NetLicensing/C# " + Constants.NETLICENSING_VERSION + "/" + System.Environment.Version + " (https://netlicensing.io)";
+        }
+
+        /// <summary>Deserializes a successful response and verifies its signature if a public key is configured.</summary>
+        private static netlicensing readResponse(Context context, MemoryStream body)
+        {
+            body.Position = 0;
+            netlicensing payload = deserialize(body);
+
+            if (!string.IsNullOrEmpty(context.publicKey) && !string.IsNullOrEmpty(context.apiKey))
+            {
+                var responseString = Encoding.UTF8.GetString(body.ToArray()).TrimStart('\uFEFF');
+                if (!SignatureUtils.check(responseString, context.publicKey))
+                {
+                    throw new NetLicensingException("XML signature could not be verified");
+                }
+            }
+            return payload;
+        }
+
+        private static String errorMessage(byte[] body)
+        {
+            StringBuilder messages = new StringBuilder();
+            messages.AppendLine("Bad request to the NetLicensingAPI:");
+            if (body != null && body.Length > 0)
+            {
+                try
+                {
+                    foreach (info i in deserialize(new MemoryStream(body)).infos)
                     {
                         messages.AppendLine(i.Value);
                     }
                 }
-                if (plainTextResponse != null)
+                catch (Exception)
                 {
-                    messages.AppendLine(plainTextResponse);
+                    // Not necessarily formatted as NetLicensing, e.g. an error page of a proxy
+                    messages.AppendLine(Encoding.UTF8.GetString(body));
                 }
-                throw new NetLicensingException(messages.ToString(), ex);
-                #endregion
             }
-            return responsePayload;
+            return messages.ToString();
         }
 
         private static netlicensing deserialize(Stream responseStream)

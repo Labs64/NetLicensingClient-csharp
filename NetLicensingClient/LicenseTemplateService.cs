@@ -9,7 +9,7 @@ namespace NetLicensingClient
     /// C# representation of the LicenseTemplate Service. See NetLicensingAPI JavaDoc for details:
     /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/LicenseTemplateService.html
     /// </summary>
-    public class LicenseTemplateService
+    public partial class LicenseTemplateService
     {
         /// <summary>
         /// Creates new license template object with given properties. See NetLicensingAPI JavaDoc for details:

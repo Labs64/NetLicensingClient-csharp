@@ -9,7 +9,7 @@ namespace NetLicensingClient
     /// C# representation of the Product Service. See NetLicensingAPI JavaDoc for details:
     /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/ProductService.html
     /// </summary>
-    public class ProductService
+    public partial class ProductService
     {
         /// <summary>
         /// Creates new product object with given properties. See NetLicensingAPI JavaDoc for details:

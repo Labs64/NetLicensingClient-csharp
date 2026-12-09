@@ -113,3 +113,4 @@ UpgradeLog*.XML
 
 *.userprefs
 UpgradeLog*.htm
+.idea/

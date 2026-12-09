@@ -1,4 +1,4 @@
-name: NetLicensing C# Client - CI
+﻿name: NetLicensing C# Client - CI
 
 on:
   push:
@@ -8,16 +8,27 @@ on:
 
 jobs:
   build:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-latest, ubuntu-latest ]
+    runs-on: ${{ matrix.os }}
     steps:
     - uses: actions/checkout@v4
-    - name: Setup .NET Core
-      uses: actions/setup-dotnet@v3
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 6.0.x
+        dotnet-version: |
+          8.0.x
+          10.0.x
     - name: Install dependencies
       run: dotnet restore
     - name: Build
       run: dotnet build --configuration Release --no-restore
     - name: Test
-      run: dotnet run --project NetLicensingClient-demo
+      run: dotnet test NetLicensingClient.Tests --configuration Release --no-build
+    - name: Check package compatibility
+      run: dotnet pack ./NetLicensingClient/NetLicensingClient.csproj --configuration Release --no-build --output artifacts
+    - name: Run demo against the live API
+      if: matrix.os == 'windows-latest'
+      run: dotnet run --project NetLicensingClient-demo --configuration Release --no-build

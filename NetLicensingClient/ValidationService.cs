@@ -10,7 +10,7 @@ using System.Xml.Serialization;
 
 namespace NetLicensingClient
 {
-    public class ValidationService
+    public partial class ValidationService
     {
         public static ValidationResult validate(Context context, String number, ValidationParameters validationParameters, int timeoutInMilliseconds = 100000)
         {
