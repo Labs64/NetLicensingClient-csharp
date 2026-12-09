@@ -25,7 +25,7 @@ namespace NetLicensingClient
         }
 
         /// <summary>Asynchronous version of <c>list</c>.</summary>
-        public static async Task<List<Licensee>> listAsync(Context context, String filter = null, CancellationToken cancellationToken = default)
+        public static async Task<Page<Licensee>> listAsync(Context context, String filter = null, CancellationToken cancellationToken = default)
         {
             netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.GET, Constants.Licensee.ENDPOINT_PATH, Utilities.filterToDict(filter), cancellationToken).ConfigureAwait(false);
             return Utilities.toList(output, i => new Licensee(i));

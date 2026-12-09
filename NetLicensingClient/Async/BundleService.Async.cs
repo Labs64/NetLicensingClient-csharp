@@ -24,7 +24,7 @@ namespace NetLicensingClient
         }
 
         /// <summary>Asynchronous version of <c>list</c>.</summary>
-        public static async Task<List<Bundle>> listAsync(Context context, String filter = null, CancellationToken cancellationToken = default)
+        public static async Task<Page<Bundle>> listAsync(Context context, String filter = null, CancellationToken cancellationToken = default)
         {
             netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.GET, Constants.Bundle.ENDPOINT_PATH, Utilities.filterToDict(filter), cancellationToken).ConfigureAwait(false);
             return Utilities.toList(output, i => new Bundle(i));

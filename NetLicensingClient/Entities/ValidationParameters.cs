@@ -7,6 +7,7 @@ namespace NetLicensingClient.Entities
     {
         private String productNumber;
         private Boolean forOfflineUse = false;
+        private Boolean dryRun = false;
         private Dictionary<String, String> licenseeProperties;
         private Dictionary<String, Dictionary<String, String>> parameters;
 
@@ -28,6 +29,17 @@ namespace NetLicensingClient.Entities
         public Boolean isForOfflineUse() 
         {
             return forOfflineUse;
+        }
+
+        /// <summary>If true, NetLicensing validates without saving any changes.</summary>
+        public void setDryRun(Boolean dryRun)
+        {
+            this.dryRun = dryRun;
+        }
+
+        public Boolean isDryRun()
+        {
+            return dryRun;
         }
 
         public Dictionary<String, String> getLicenseeProperties() {

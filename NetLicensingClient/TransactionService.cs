@@ -46,13 +46,7 @@ namespace NetLicensingClient
 
             netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.Transaction.ENDPOINT_PATH, parameters);
 
-            List<Transaction> transaction = new List<Transaction>();
-            if (output.items.item != null) {
-                foreach (item i in output.items.item) {
-                    transaction.Add (new Transaction (i));
-                }
-            }
-            return transaction;
+            return Utilities.toList(output, i => new Transaction(i));
         }
 
         /// <summary>
@@ -65,6 +59,19 @@ namespace NetLicensingClient
             netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.Transaction.ENDPOINT_PATH + "/" + number, updateTransaction.ToDictionary());
             return new Transaction(output.items.item[0]);
         }
-    }
+    
+        /// <summary>
+        /// Sends the order confirmation e-mail for the transaction to the customer.
+        /// </summary>
+        public static void sendOrderConfirmation(Context context, String number)
+        {
+            NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, orderConfirmationPath(number), null);
+        }
+
+        private static String orderConfirmationPath(String number)
+        {
+            return Constants.Transaction.ENDPOINT_PATH + "/" + number + "/" + Constants.Transaction.ENDPOINT_PATH_SEND_ORDER_CONFIRMATION;
+        }
+}
 }
 

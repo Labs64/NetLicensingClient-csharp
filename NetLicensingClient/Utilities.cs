@@ -40,9 +40,15 @@ namespace NetLicensingClient.RestController
             return (value ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).ToList();
         }
 
-        public static List<T> toList<T>(netlicensing source, Func<item, T> convert)
+        public static Page<T> toList<T>(netlicensing source, Func<item, T> convert)
         {
-            return source.items.item == null ? new List<T>() : source.items.item.Select(convert).ToList();
+            return new Page<T>(source.items.item == null ? Enumerable.Empty<T>() : source.items.item.Select(convert), source.items);
+        }
+
+        /// <summary>Escapes a value used as a segment of the request path.</summary>
+        public static String pathSegment(String value)
+        {
+            return Uri.EscapeDataString(value ?? "");
         }
 
         public static Boolean CheckedParseBoolean(String source, String propertyName)

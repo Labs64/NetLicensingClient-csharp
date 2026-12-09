@@ -14,7 +14,7 @@ namespace NetLicensingClient
     {
         public static ValidationResult validate(Context context, String number, ValidationParameters validationParameters, int timeoutInMilliseconds = 100000)
         {
-            return convertValidationResult(retrieveValidationFile(context, number, validationParameters, timeoutInMilliseconds));
+            return convertValidationResult(requestValidation(context, number, validationParameters, timeoutInMilliseconds));
         }
 
         public static ValidationResult validateOffline(Context context, string validationFile)
@@ -33,11 +33,26 @@ namespace NetLicensingClient
             return convertValidationResult(response);
         }
 
-        internal static netlicensing retrieveValidationFile(Context context, String number, ValidationParameters validationParameters, int timeoutInMilliseconds = 100000)
+        /// <summary>
+        /// Validates the licensee and returns the response as XML, unchanged, so that it can be stored and checked later
+        /// with <see cref="validateOffline"/>. Call <c>setForOfflineUse(true)</c> on the parameters to get a signed file.
+        /// If the context has a public key and an API key, the signature is checked before the file is returned.
+        /// </summary>
+        public static String retrieveValidationFile(Context context, String number, ValidationParameters validationParameters)
+        {
+            return NetLicensingAPI.requestXml(context, NetLicensingAPI.Method.POST, validatePath(number), convertValidationParameters(validationParameters));
+        }
+
+        internal static netlicensing requestValidation(Context context, String number, ValidationParameters validationParameters, int timeoutInMilliseconds = 100000)
         {
             Dictionary<String, String> parameters = convertValidationParameters(validationParameters);
 
-            return NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.Licensee.ENDPOINT_PATH + "/" + number + "/" + Constants.Licensee.ENDPOINT_PATH_VALIDATE, parameters, timeoutInMilliseconds);
+            return NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, validatePath(number), parameters, timeoutInMilliseconds);
+        }
+
+        private static String validatePath(String number)
+        {
+            return Constants.Licensee.ENDPOINT_PATH + "/" + number + "/" + Constants.Licensee.ENDPOINT_PATH_VALIDATE;
         }
 
         internal static ValidationResult convertValidationResult(netlicensing validationFile)
@@ -57,6 +72,11 @@ namespace NetLicensingClient
             if (validationParameters.isForOfflineUse())
             {
                 parameters.Add(Constants.Validation.FOR_OFFLINE_USE, "true");
+            }
+
+            if (validationParameters.isDryRun())
+            {
+                parameters.Add(Constants.Validation.DRY_RUN, "true");
             }
 
             foreach (KeyValuePair<String, String> property in validationParameters.getLicenseeProperties())

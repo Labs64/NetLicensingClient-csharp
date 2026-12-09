@@ -126,10 +126,14 @@ namespace NetLicensingClient.RestController
             {
                 #region HTTP and NetLicensing errors conversion to Exception
                 byte[] errorBody = null;
+                int? statusCode = null;
+                String reason = null;
                 using (HttpWebResponse response = ex.Response as HttpWebResponse)
                 {
                     if (response != null)
                     {
+                        statusCode = (int)response.StatusCode;
+                        reason = response.StatusDescription;
                         if (response.ContentLength > 0)
                         {
                             var buffer = new MemoryStream();
@@ -139,7 +143,7 @@ namespace NetLicensingClient.RestController
                         response.Close();
                     }
                 }
-                throw new NetLicensingException(errorMessage(errorBody), ex);
+                throw buildError(errorBody, statusCode, reason, ex);
                 #endregion
             }
             return responsePayload;
@@ -187,26 +191,40 @@ namespace NetLicensingClient.RestController
             return payload;
         }
 
-        private static String errorMessage(byte[] body)
+        /// <summary>Converts an unsuccessful response into an exception that carries the NetLicensing error details.</summary>
+        internal static NetLicensingException buildError(byte[] body, int? statusCode, String reason, Exception cause)
         {
             StringBuilder messages = new StringBuilder();
             messages.AppendLine("Bad request to the NetLicensingAPI:");
+            String errorId = null;
+            bool described = false;
             if (body != null && body.Length > 0)
             {
                 try
                 {
-                    foreach (info i in deserialize(new MemoryStream(body)).infos)
+                    netlicensing payload = deserialize(new MemoryStream(body));
+                    foreach (info i in payload.infos ?? new info[0])
                     {
+                        if (errorId == null && i.type == info_enum.error)
+                        {
+                            errorId = i.id;
+                        }
                         messages.AppendLine(i.Value);
+                        described = true;
                     }
                 }
                 catch (Exception)
                 {
                     // Not necessarily formatted as NetLicensing, e.g. an error page of a proxy
                     messages.AppendLine(Encoding.UTF8.GetString(body));
+                    described = true;
                 }
             }
-            return messages.ToString();
+            if (!described)
+            {
+                messages.AppendLine(statusCode.HasValue ? ("HTTP " + statusCode + " " + reason).TrimEnd() : cause?.Message);
+            }
+            return new NetLicensingException(messages.ToString(), cause) { statusCode = statusCode, errorId = errorId };
         }
 
         private static netlicensing deserialize(Stream responseStream)

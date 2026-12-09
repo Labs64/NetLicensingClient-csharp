@@ -52,15 +52,7 @@ namespace NetLicensingClient
 
             netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.Token.ENDPOINT_PATH, parameters);
 
-            List<Token> tokens = new List<Token>();
-            if (output.items.item != null)
-            {
-                foreach (item i in output.items.item)
-                {
-                    tokens.Add(new Token(i));
-                }
-            }
-            return tokens;
+            return Utilities.toList(output, i => new Token(i));
         }
 
     }

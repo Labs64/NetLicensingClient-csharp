@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -27,16 +27,16 @@ namespace NetLicensingClient
         }
 
         /// <summary>Asynchronous version of <c>list</c>.</summary>
-        public static async Task<List<License>> listAsync(Context context, String filter = null, CancellationToken cancellationToken = default)
+        public static async Task<Page<License>> listAsync(Context context, String filter = null, CancellationToken cancellationToken = default)
         {
             netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.GET, Constants.License.ENDPOINT_PATH, Utilities.filterToDict(filter), cancellationToken).ConfigureAwait(false);
             return Utilities.toList(output, i => new License(i));
         }
 
-        /// <summary>Asynchronous version of <c>update</c>. Like <c>update</c>, it does not send <paramref name="transactionNumber"/>.</summary>
+        /// <summary>Asynchronous version of <c>update</c>.</summary>
         public static async Task<License> updateAsync(Context context, String number, String transactionNumber, License updateLicense, CancellationToken cancellationToken = default)
         {
-            netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.POST, Constants.License.ENDPOINT_PATH + "/" + number, updateLicense.ToDictionary(), cancellationToken).ConfigureAwait(false);
+            netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.POST, Constants.License.ENDPOINT_PATH + "/" + number, updateParameters(transactionNumber, updateLicense), cancellationToken).ConfigureAwait(false);
             return new License(output.items.item[0]);
         }
 
@@ -44,6 +44,12 @@ namespace NetLicensingClient
         public static async Task deleteAsync(Context context, String number, CancellationToken cancellationToken = default)
         {
             await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.DELETE, Constants.License.ENDPOINT_PATH + "/" + number, null, cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>Asynchronous version of <c>delete</c> with <paramref name="forceCascade"/>.</summary>
+        public static async Task deleteAsync(Context context, String number, Boolean forceCascade, CancellationToken cancellationToken = default)
+        {
+            await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.DELETE, Constants.License.ENDPOINT_PATH + "/" + number, Utilities.forceCascadeToDict(forceCascade), cancellationToken).ConfigureAwait(false);
         }
     }
 }

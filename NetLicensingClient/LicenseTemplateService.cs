@@ -46,13 +46,7 @@ namespace NetLicensingClient
 
             netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.LicenseTemplate.ENDPOINT_PATH, parameters);
 
-            List<LicenseTemplate> licenseTemplates = new List<LicenseTemplate>();
-            if (output.items.item != null) {
-                foreach (item i in output.items.item) {
-                    licenseTemplates.Add (new LicenseTemplate (i));
-                }
-            }
-            return licenseTemplates;
+            return Utilities.toList(output, i => new LicenseTemplate(i));
         }
         /// <summary>
         /// Updates license template properties. See NetLicensingAPI JavaDoc for details:
