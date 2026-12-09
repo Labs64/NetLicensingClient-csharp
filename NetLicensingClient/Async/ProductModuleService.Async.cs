@@ -25,7 +25,7 @@ namespace NetLicensingClient
         }
 
         /// <summary>Asynchronous version of <c>list</c>.</summary>
-        public static async Task<List<ProductModule>> listAsync(Context context, String filter = null, CancellationToken cancellationToken = default)
+        public static async Task<Page<ProductModule>> listAsync(Context context, String filter = null, CancellationToken cancellationToken = default)
         {
             netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.GET, Constants.ProductModule.ENDPOINT_PATH, Utilities.filterToDict(filter), cancellationToken).ConfigureAwait(false);
             return Utilities.toList(output, i => new ProductModule(i));

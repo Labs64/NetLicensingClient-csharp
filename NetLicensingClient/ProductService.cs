@@ -45,13 +45,7 @@ namespace NetLicensingClient
 
             netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.Product.ENDPOINT_PATH, parameters);
 
-            List<Product> products = new List<Product>();
-            if (output.items.item != null) {
-                foreach (item i in output.items.item) {
-                    products.Add (new Product (i));
-                }
-            }
-            return products;
+            return Utilities.toList(output, i => new Product(i));
         }
 
         /// <summary>
@@ -75,5 +69,32 @@ namespace NetLicensingClient
             netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.Product.ENDPOINT_PATH + "/" + number, Utilities.forceCascadeToDict(forceCascade));
         }
 
-    }
+    
+        /// <summary>
+        /// Finds the discount license template for a promo code of the product.
+        /// Pass <paramref name="cartTotal"/> to check the template's minimum cart total.
+        /// </summary>
+        public static LicenseTemplate resolveDiscount(Context context, String productNumber, String promoCode, Decimal? cartTotal = null)
+        {
+            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, discountPath(productNumber, promoCode), cartTotalToDict(cartTotal));
+            return new LicenseTemplate(output.items.item[0]);
+        }
+
+        private static String discountPath(String productNumber, String promoCode)
+        {
+            return Constants.Product.ENDPOINT_PATH + "/" + Utilities.pathSegment(productNumber) + "/" + Constants.Product.ENDPOINT_PATH_DISCOUNT
+                + "/" + Utilities.pathSegment(promoCode) + "/" + Constants.Product.ENDPOINT_PATH_RESOLVE;
+        }
+
+        private static Dictionary<String, String> cartTotalToDict(Decimal? cartTotal)
+        {
+            Dictionary<String, String> parameters = new Dictionary<String, String>();
+            if (cartTotal.HasValue)
+            {
+                parameters[Constants.CART_TOTAL] = Utilities.CheckedDecimalToString(cartTotal);
+            }
+            return parameters;
+        }
+
+}
 }

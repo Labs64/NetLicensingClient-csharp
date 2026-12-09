@@ -40,16 +40,18 @@ namespace NetLicensingClient
         /// </summary>
         public static List<PaymentMethod> list(Context context)
         {
+            return list(context, null);
+        }
 
-            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.PaymentMethod.ENDPOINT_PATH, null);
+        /// <summary>
+        /// Returns the payment methods that match the filter, for example <c>active=true</c>.
+        /// </summary>
+        public static List<PaymentMethod> list(Context context, String filter)
+        {
 
-            List<PaymentMethod> paymentMethods = new List<PaymentMethod>();
-            if (output.items.item != null) {
-                foreach (item i in output.items.item) {
-                    paymentMethods.Add (new PaymentMethod (i));
-                }
-            }
-            return paymentMethods;
+            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.PaymentMethod.ENDPOINT_PATH, Utilities.filterToDict(filter));
+
+            return Utilities.toList(output, i => new PaymentMethod(i));
         }
     }
 }

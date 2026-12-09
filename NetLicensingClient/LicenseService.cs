@@ -53,13 +53,7 @@ namespace NetLicensingClient
 
             netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.License.ENDPOINT_PATH, parameters);
 
-            List<License> licenses = new List<License>();
-            if (output.items.item != null) {
-                foreach (item i in output.items.item) {
-                    licenses.Add (new License (i));
-                }
-            }
-            return licenses;
+            return Utilities.toList(output, i => new License(i));
         }
 
         /// <summary>
@@ -68,7 +62,7 @@ namespace NetLicensingClient
         /// </summary>
         public static License update(Context context, String number, String transactionNumber, License updateLicense)
         {
-            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.License.ENDPOINT_PATH + "/" + number, updateLicense.ToDictionary());
+            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.License.ENDPOINT_PATH + "/" + number, updateParameters(transactionNumber, updateLicense));
             return new License(output.items.item[0]);
         }
 
@@ -79,6 +73,24 @@ namespace NetLicensingClient
         public static void delete(Context context, String number)
         {
             netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.License.ENDPOINT_PATH + "/" + number, null);
+        }
+
+        /// <summary>
+        /// Deletes license. With <paramref name="forceCascade"/> set, entities that depend on the license are deleted too.
+        /// </summary>
+        public static void delete(Context context, String number, Boolean forceCascade)
+        {
+            NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.License.ENDPOINT_PATH + "/" + number, Utilities.forceCascadeToDict(forceCascade));
+        }
+
+        private static Dictionary<String, String> updateParameters(String transactionNumber, License updateLicense)
+        {
+            Dictionary<String, String> parameters = updateLicense.ToDictionary();
+            if (!String.IsNullOrEmpty(transactionNumber))
+            {
+                parameters[Constants.Transaction.TRANSACTION_NUMBER] = transactionNumber;
+            }
+            return parameters;
         }
 
     }

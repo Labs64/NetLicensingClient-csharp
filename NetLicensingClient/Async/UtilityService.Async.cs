@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -44,5 +44,19 @@ namespace NetLicensingClient
             }
             return names;
         }
-    }
+    
+        /// <summary>Asynchronous version of <c>listCountries</c>.</summary>
+        public static async Task<List<Country>> listCountriesAsync(Context context, CancellationToken cancellationToken = default)
+        {
+            netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.GET, Constants.Utility.ENDPOINT_PATH + "/" + Constants.Utility.COUNTRIES, null, cancellationToken).ConfigureAwait(false);
+            return Utilities.toList(output, i => new Country(i));
+        }
+
+        /// <summary>Asynchronous version of <c>listCurrencies</c>.</summary>
+        public static async Task<List<String>> listCurrenciesAsync(Context context, CancellationToken cancellationToken = default)
+        {
+            netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.GET, Constants.Utility.ENDPOINT_PATH + "/" + Constants.Utility.CURRENCIES, null, cancellationToken).ConfigureAwait(false);
+            return namesOfType(output, Constants.Utility.CURRENCY_TYPE);
+        }
+}
 }

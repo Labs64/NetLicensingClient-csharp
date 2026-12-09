@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,9 +24,9 @@ namespace NetLicensingClient
         }
 
         /// <summary>Asynchronous version of <c>list</c>.</summary>
-        public static async Task<List<PaymentMethod>> listAsync(Context context, CancellationToken cancellationToken = default)
+        public static async Task<Page<PaymentMethod>> listAsync(Context context, String filter = null, CancellationToken cancellationToken = default)
         {
-            netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.GET, Constants.PaymentMethod.ENDPOINT_PATH, null, cancellationToken).ConfigureAwait(false);
+            netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.GET, Constants.PaymentMethod.ENDPOINT_PATH, Utilities.filterToDict(filter), cancellationToken).ConfigureAwait(false);
             return Utilities.toList(output, i => new PaymentMethod(i));
         }
     }

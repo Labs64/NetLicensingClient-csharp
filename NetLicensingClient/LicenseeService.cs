@@ -46,13 +46,7 @@ namespace NetLicensingClient
 
             netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.Licensee.ENDPOINT_PATH, parameters);
 
-            List<Licensee> licensees = new List<Licensee>();
-            if (output.items.item != null) {
-                foreach (item i in output.items.item) {
-                    licensees.Add (new Licensee (i));
-                }
-            }
-            return licensees;
+            return Utilities.toList(output, i => new Licensee(i));
         }
 
         /// <summary>

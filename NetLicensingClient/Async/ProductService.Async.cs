@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,7 +24,7 @@ namespace NetLicensingClient
         }
 
         /// <summary>Asynchronous version of <c>list</c>.</summary>
-        public static async Task<List<Product>> listAsync(Context context, String filter = null, CancellationToken cancellationToken = default)
+        public static async Task<Page<Product>> listAsync(Context context, String filter = null, CancellationToken cancellationToken = default)
         {
             netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.GET, Constants.Product.ENDPOINT_PATH, Utilities.filterToDict(filter), cancellationToken).ConfigureAwait(false);
             return Utilities.toList(output, i => new Product(i));
@@ -43,5 +43,12 @@ namespace NetLicensingClient
         {
             await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.DELETE, Constants.Product.ENDPOINT_PATH + "/" + number, Utilities.forceCascadeToDict(forceCascade), cancellationToken).ConfigureAwait(false);
         }
-    }
+    
+        /// <summary>Asynchronous version of <c>resolveDiscount</c>.</summary>
+        public static async Task<LicenseTemplate> resolveDiscountAsync(Context context, String productNumber, String promoCode, Decimal? cartTotal = null, CancellationToken cancellationToken = default)
+        {
+            netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.POST, discountPath(productNumber, promoCode), cartTotalToDict(cartTotal), cancellationToken).ConfigureAwait(false);
+            return new LicenseTemplate(output.items.item[0]);
+        }
+}
 }

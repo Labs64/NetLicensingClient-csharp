@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,7 +24,7 @@ namespace NetLicensingClient
         }
 
         /// <summary>Asynchronous version of <c>list</c>.</summary>
-        public static async Task<List<Transaction>> listAsync(Context context, String filter = null, CancellationToken cancellationToken = default)
+        public static async Task<Page<Transaction>> listAsync(Context context, String filter = null, CancellationToken cancellationToken = default)
         {
             netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.GET, Constants.Transaction.ENDPOINT_PATH, Utilities.filterToDict(filter), cancellationToken).ConfigureAwait(false);
             return Utilities.toList(output, i => new Transaction(i));
@@ -37,5 +37,11 @@ namespace NetLicensingClient
             netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.POST, Constants.Transaction.ENDPOINT_PATH + "/" + number, updateTransaction.ToDictionary(), cancellationToken).ConfigureAwait(false);
             return new Transaction(output.items.item[0]);
         }
-    }
+    
+        /// <summary>Asynchronous version of <c>sendOrderConfirmation</c>.</summary>
+        public static async Task sendOrderConfirmationAsync(Context context, String number, CancellationToken cancellationToken = default)
+        {
+            await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.GET, orderConfirmationPath(number), null, cancellationToken).ConfigureAwait(false);
+        }
+}
 }

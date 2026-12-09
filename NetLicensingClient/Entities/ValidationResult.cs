@@ -190,6 +190,20 @@ namespace NetLicensingClient.Entities
             this.value = value;
         }
 
+        internal static Composition fromProperties(property[] properties, list[] lists)
+        {
+            Composition result = new Composition();
+            foreach (property p in properties ?? new property[0])
+            {
+                result.properties[p.name] = new Composition(p.Value);
+            }
+            foreach (list l in lists ?? new list[0])
+            {
+                result.properties[l.name] = fromProperties(l.property, l.list1);
+            }
+            return result;
+        }
+
         public void put(String key, String value) {
             properties.Add(key, new Composition(value));
         }

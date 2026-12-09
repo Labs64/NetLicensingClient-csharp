@@ -58,5 +58,23 @@ namespace NetLicensingClient
             return licensingModels;
         }
 
-    }
+    
+        /// <summary>
+        /// Returns all countries with their VAT rate and EU membership.
+        /// </summary>
+        public static List<Country> listCountries(Context context)
+        {
+            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.Utility.ENDPOINT_PATH + "/" + Constants.Utility.COUNTRIES, null);
+            return Utilities.toList(output, i => new Country(i));
+        }
+
+        /// <summary>
+        /// Returns the codes of all supported currencies, for example <c>EUR</c>.
+        /// </summary>
+        public static List<String> listCurrencies(Context context)
+        {
+            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.Utility.ENDPOINT_PATH + "/" + Constants.Utility.CURRENCIES, null);
+            return namesOfType(output, Constants.Utility.CURRENCY_TYPE);
+        }
+}
 }
