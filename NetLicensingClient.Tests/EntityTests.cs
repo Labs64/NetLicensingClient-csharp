@@ -263,11 +263,12 @@ public sealed class EntityTests : IDisposable
         var signed = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Isb-DEMO.xml"));
         var context = new Context { publicKey = key };
 
-        Assert.ThrowsAny<System.Security.Cryptography.CryptographicException>(
-            () => ValidationService.validateOffline(context, FakeServer.Xml("")));
+        var unsigned = Assert.Throws<NetLicensingException>(() => ValidationService.validateOffline(context, FakeServer.Xml("")));
+        Assert.IsAssignableFrom<System.Security.Cryptography.CryptographicException>(unsigned.InnerException);
 
         var signature = signed.Substring(signed.IndexOf("<Signature>"), signed.IndexOf("</Signature>") + "</Signature>".Length - signed.IndexOf("<Signature>"));
         var doubled = signed.Replace(signature, signature + signature);
-        Assert.ThrowsAny<System.Security.Cryptography.CryptographicException>(() => ValidationService.validateOffline(context, doubled));
+        var doubleSigned = Assert.Throws<NetLicensingException>(() => ValidationService.validateOffline(context, doubled));
+        Assert.IsAssignableFrom<System.Security.Cryptography.CryptographicException>(doubleSigned.InnerException);
     }
 }

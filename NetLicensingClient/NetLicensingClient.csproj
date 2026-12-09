@@ -7,7 +7,7 @@
     <ReleaseVersion>2.x</ReleaseVersion>
     <PackOnBuild>true</PackOnBuild>
     <PackageId>NetLicensingClient-csharp</PackageId>
-    <PackageVersion>2.7.0</PackageVersion>
+    <PackageVersion>2.7.1</PackageVersion>
     <PackageReadmeFile>README-nuget.md</PackageReadmeFile>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
@@ -18,7 +18,7 @@
     <NoWarn>$(NoWarn);SYSLIB0014</NoWarn>
     <!-- Fail "dotnet pack" if the public API breaks compatibility with the last release -->
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>2.6.3</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>2.7.0</PackageValidationBaselineVersion>
     <Authors>Labs64 NetLicensing</Authors>
     <Copyright>© 2010 Labs64 GmbH</Copyright>
     <!-- PackageIcon>labs64-avatar-200x200.png</PackageIcon -->
