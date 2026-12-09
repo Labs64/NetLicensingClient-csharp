@@ -1,19 +1,38 @@
 name: NetLicensing C# Client - Release
 
+# Publishes to nuget.org with Trusted Publishing: the job exchanges its GitHub OIDC token for a
+# NuGet API key that is valid for one hour, so no long-lived key is stored in the repository.
+# nuget.org policy: owner Labs64 · repository NetLicensingClient-csharp ·
+# workflow netlicensing-csharp-release.yml · environment nuget
+
 on:
   workflow_run:
     workflows: ["NetLicensing C# Client - CI"]
     branches: [ master ]
     types:
       - completed
+  # Re-run a release by hand, for example after fixing the publishing setup
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   publish-nuget:
     # "completed" also fires for failed runs and for pull requests, so check both
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
-    runs-on: windows-latest
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      contents: read
+      id-token: write
     steps:
     - uses: actions/checkout@v7
+      with:
+        # The commit CI tested, not whatever master points to by now
+        ref: ${{ github.event.workflow_run.head_sha || github.sha }}
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
       with:
@@ -21,10 +40,20 @@ jobs:
           8.0.x
           10.0.x
     - name: Install dependencies
-      run: dotnet restore
+      run: dotnet restore ./NetLicensingClient/NetLicensingClient.csproj
     - name: Build
       run: dotnet build --no-restore ./NetLicensingClient/NetLicensingClient.csproj --configuration Release
-    - name: Pack nugets
-      run: dotnet pack --no-build --no-restore ./NetLicensingClient/NetLicensingClient.csproj --configuration Release --output .
+    - name: Pack
+      run: dotnet pack --no-build --no-restore ./NetLicensingClient/NetLicensingClient.csproj --configuration Release --output artifacts
+    - name: Log in to NuGet
+      id: login
+      uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+      with:
+        # nuget.org profile name of the account that owns the Trusted Publishing policy
+        user: ${{ vars.NUGET_USER || 'labs64' }}
     - name: Push to NuGet
-      run: dotnet nuget push "*.nupkg" --api-key ${{secrets.NUGET_API_KEY}} --source https://api.nuget.org/v3/index.json --skip-duplicate
+      run: >-
+        dotnet nuget push "artifacts/*.nupkg"
+        --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+        --source https://api.nuget.org/v3/index.json
+        --skip-duplicate
