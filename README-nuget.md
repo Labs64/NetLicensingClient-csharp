@@ -15,6 +15,26 @@ context.apiKey = "apiKeyNumber";
 ValidationResult validationResult = LicenseeService.validate(context, "yourLicenseeNumber", validationParameters);
 ```
 
+## Async
+
+Every service method has an `...Async` counterpart that takes an optional `CancellationToken`:
+
+```csharp
+var context = new Context
+{
+    securityMode = SecurityMode.APIKEY_IDENTIFICATION,
+    apiKey = "yourApiKey"
+};
+
+var parameters = new ValidationParameters();
+parameters.setProductNumber("yourProductNumber");
+
+ValidationResult result = await LicenseeService.validateAsync(context, "yourLicenseeNumber", parameters, cancellationToken);
+List<Product> products = await ProductService.listAsync(context, cancellationToken: cancellationToken);
+```
+
+Errors are reported as `NetLicensingException`, as in the synchronous methods. The `InnerException` of the async methods is an `HttpRequestException` or a `TimeoutException` (the synchronous methods use `WebException`). Cancelling the token throws `OperationCanceledException`.
+
 ## 📖 Wiki
 
 Visit NetLicensing [Wiki](https://netlicensing.io/wiki/) for setup and configuration tips, as well as examples on how to use licensing models.

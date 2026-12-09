@@ -9,7 +9,7 @@ namespace NetLicensingClient
     /// C# representation of the License Service. See NetLicensingAPI JavaDoc for details:
     /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/LicenseService.html
     /// </summary>
-    public class LicenseService
+    public partial class LicenseService
     {
         /// <summary>
         /// Creates new license object with given properties. See NetLicensingAPI JavaDoc for details:

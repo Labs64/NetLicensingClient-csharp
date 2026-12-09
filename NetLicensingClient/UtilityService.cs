@@ -10,7 +10,7 @@ namespace NetLicensingClient
     /// <summary>
     /// C# representation of the Utility Service.
     /// </summary>
-    public class UtilityService
+    public partial class UtilityService
     {
         /// <summary>
         /// Returns all license types.

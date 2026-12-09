@@ -1,0 +1,47 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using NetLicensingClient.Entities;
+using NetLicensingClient.RestController;
+
+namespace NetLicensingClient
+{
+    public partial class ProductService
+    {
+        /// <summary>Asynchronous version of <c>create</c>.</summary>
+        public static async Task<Product> createAsync(Context context, Product newProduct, CancellationToken cancellationToken = default)
+        {
+            netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.POST, Constants.Product.ENDPOINT_PATH, newProduct.ToDictionary(), cancellationToken).ConfigureAwait(false);
+            return new Product(output.items.item[0]);
+        }
+
+        /// <summary>Asynchronous version of <c>get</c>.</summary>
+        public static async Task<Product> getAsync(Context context, String number, CancellationToken cancellationToken = default)
+        {
+            netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.GET, Constants.Product.ENDPOINT_PATH + "/" + number, null, cancellationToken).ConfigureAwait(false);
+            return new Product(output.items.item[0]);
+        }
+
+        /// <summary>Asynchronous version of <c>list</c>.</summary>
+        public static async Task<List<Product>> listAsync(Context context, String filter = null, CancellationToken cancellationToken = default)
+        {
+            netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.GET, Constants.Product.ENDPOINT_PATH, Utilities.filterToDict(filter), cancellationToken).ConfigureAwait(false);
+            return Utilities.toList(output, i => new Product(i));
+        }
+
+        /// <summary>Asynchronous version of <c>update</c>.</summary>
+        public static async Task<Product> updateAsync(Context context, String number, Product updateProduct, CancellationToken cancellationToken = default)
+        {
+            updateProduct.number = number;
+            netlicensing output = await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.POST, Constants.Product.ENDPOINT_PATH + "/" + number, updateProduct.ToDictionary(), cancellationToken).ConfigureAwait(false);
+            return new Product(output.items.item[0]);
+        }
+
+        /// <summary>Asynchronous version of <c>delete</c>.</summary>
+        public static async Task deleteAsync(Context context, String number, bool forceCascade, CancellationToken cancellationToken = default)
+        {
+            await NetLicensingAPI.requestAsync(context, NetLicensingAPI.Method.DELETE, Constants.Product.ENDPOINT_PATH + "/" + number, Utilities.forceCascadeToDict(forceCascade), cancellationToken).ConfigureAwait(false);
+        }
+    }
+}

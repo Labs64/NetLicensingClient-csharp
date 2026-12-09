@@ -24,6 +24,21 @@ namespace NetLicensingClient.RestController
             return dict;
         }
 
+        public static Dictionary<String, String> filterToDict(String filter)
+        {
+            Dictionary<String, String> dict = new Dictionary<String, String>();
+            if (!String.IsNullOrEmpty(filter))
+            {
+                dict[Constants.FILTER] = filter;
+            }
+            return dict;
+        }
+
+        public static List<T> toList<T>(netlicensing source, Func<item, T> convert)
+        {
+            return source.items.item == null ? new List<T>() : source.items.item.Select(convert).ToList();
+        }
+
         public static Boolean CheckedParseBoolean(String source, String propertyName)
         {
             Boolean val;

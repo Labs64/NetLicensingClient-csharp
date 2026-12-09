@@ -11,7 +11,7 @@ namespace NetLicensingClient
     /// C# representation of the ProductModule Service. See NetLicensingAPI JavaDoc for details:
     /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/PaymentMethodService.html
     /// </summary>
-    public class PaymentMethodService
+    public partial class PaymentMethodService
     {
 
         /// <summary>

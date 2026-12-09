@@ -11,7 +11,7 @@ namespace NetLicensingClient
     /// C# representation of the Token Service. See NetLicensingAPI JavaDoc for details:
     /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/TokenService.html
     /// </summary>
-    public class TokenService
+    public partial class TokenService
     {
         /// <summary>
         /// Genarates token by its number. See NetLicensingAPI JavaDoc for details:

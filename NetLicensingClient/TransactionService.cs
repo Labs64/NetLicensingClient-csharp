@@ -9,7 +9,7 @@ namespace NetLicensingClient
     /// C# representation of the Transaction Service. See NetLicensingAPI JavaDoc for details:
     /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/TransactionService.html
     /// </summary>
-    public class TransactionService
+    public partial class TransactionService
     {
 
         /// <summary>

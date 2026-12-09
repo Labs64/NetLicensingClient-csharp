@@ -1,4 +1,4 @@
-name: NetLicensing C# Client - Release
+﻿name: NetLicensing C# Client - Release
 
 on:
   workflow_run:
@@ -9,13 +9,17 @@ on:
 
 jobs:
   publish-nuget:
+    # "completed" also fires for failed runs and for pull requests, so check both
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: windows-latest
     steps:
     - uses: actions/checkout@v4
-    - name: Setup .NET Core
-      uses: actions/setup-dotnet@v3
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 6.0.x
+        dotnet-version: |
+          8.0.x
+          10.0.x
     - name: Install dependencies
       run: dotnet restore
     - name: Build
@@ -23,4 +27,4 @@ jobs:
     - name: Pack nugets
       run: dotnet pack --no-build --no-restore ./NetLicensingClient/NetLicensingClient.csproj --configuration Release --output .
     - name: Push to NuGet
-      run: dotnet nuget push "*.nupkg" --api-key ${{secrets.NUGET_API_KEY}} --source https://api.nuget.org/v3/index.json
+      run: dotnet nuget push "*.nupkg" --api-key ${{secrets.NUGET_API_KEY}} --source https://api.nuget.org/v3/index.json --skip-duplicate
