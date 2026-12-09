@@ -4,6 +4,12 @@ updates:
     directory: "/"
     schedule:
       interval: monthly
+    ignore:
+      # Newer major versions drop support for target frameworks the library still ships
+      - dependency-name: "System.Security.Cryptography.Xml"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.SourceLink.GitHub"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
