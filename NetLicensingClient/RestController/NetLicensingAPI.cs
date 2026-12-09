@@ -15,14 +15,33 @@ namespace NetLicensingClient.RestController
     {
         public enum Method { GET, POST, DELETE };
 
+        private const String XML = "application/xml";
+
         public static netlicensing request(Context context, Method method, String path, Dictionary<String, String> parameters, int timeoutInMilliseconds = 100000)
+        {
+            return parseResponse(context, path, send(context, method, path, parameters, XML, timeoutInMilliseconds));
+        }
+
+        /// <summary>Returns a NetLicensing response as XML text, after the same checks as <see cref="request"/>.</summary>
+        public static String requestXml(Context context, Method method, String path, Dictionary<String, String> parameters, int timeoutInMilliseconds = 100000)
+        {
+            return xmlText(context, path, send(context, method, path, parameters, XML, timeoutInMilliseconds));
+        }
+
+        /// <summary>Sends a GET request whose successful response is not a NetLicensing document, for example HTML.</summary>
+        public static String requestText(Context context, String path, Dictionary<String, String> parameters, String accept, int timeoutInMilliseconds = 100000)
+        {
+            return Encoding.UTF8.GetString(send(context, Method.GET, path, parameters, accept, timeoutInMilliseconds).body);
+        }
+
+        /// <summary>Sends the request and returns any successful response; throws <see cref="NetLicensingException"/> otherwise.</summary>
+        private static RawResponse send(Context context, Method method, String path, Dictionary<String, String> parameters, String accept, int timeoutInMilliseconds)
         {
             if (timeoutInMilliseconds <= 0)
             {
                 throw new NetLicensingException($"Illegal timeout value: {timeoutInMilliseconds}");
             }
 
-            #region HTTP request preparation
             // Workaround of the mod_proxy_ajp problem.
             // mod_proxy_ajp has problem processing HTTP/1.1 POST request with delayed payload transmission (Expect: 100 Continue), causes 500 Server Error in AJP module.
             // Resources on the topic:
@@ -32,26 +51,15 @@ namespace NetLicensingClient.RestController
             // https://issues.apache.org/bugzilla/show_bug.cgi?id=47087
             ServicePointManager.Expect100Continue = false;
 
-            String requestPayload = buildPayload(parameters);
-            String urlParam = "";
-            String requestBody = null;
-            if (requestPayload.Length > 0)
+            String payload = buildPayload(parameters);
+            String url = context.baseUrl + "/" + path;
+            if (method != Method.POST && payload.Length > 0)
             {
-                switch (method)
-                {
-                    case Method.GET:
-                    case Method.DELETE:
-                        urlParam = "?" + requestPayload;
-                        break;
-                    case Method.POST:
-                        requestBody = requestPayload;
-                        break;
-                }
+                url += "?" + payload;
             }
 
-            HttpWebRequest request = WebRequest.Create(context.baseUrl + "/" + path + urlParam) as HttpWebRequest;
+            HttpWebRequest request = WebRequest.Create(url) as HttpWebRequest;
             request.UserAgent = userAgent();
-
             switch (method)
             {
                 case Method.GET: request.Method = "GET"; break;
@@ -77,74 +85,89 @@ namespace NetLicensingClient.RestController
                     throw new RestException("Unknown security mode");
             }
             request.PreAuthenticate = true;
-            request.Accept = "application/xml";
+            request.Accept = accept;
             request.SendChunked = false;
             request.Timeout = timeoutInMilliseconds;
-            if (requestBody != null)
-            {
-                byte[] byteArray = Encoding.UTF8.GetBytes(requestBody);
-                request.ContentLength = byteArray.Length;
 
-                Stream dataStream = request.GetRequestStream();
-                dataStream.Write(byteArray, 0, byteArray.Length);
-                dataStream.Close();
-            }
-            #endregion
-
-            netlicensing responsePayload = null;
             try
             {
-                #region HTTP response parsing
-                using (HttpWebResponse response = (request as HttpWebRequest).GetResponse() as HttpWebResponse)
+                if (method == Method.POST)
                 {
-                    HttpStatusCode statusCode = response.StatusCode;
-                    switch (statusCode)
+                    byte[] body = Encoding.UTF8.GetBytes(payload);
+                    request.ContentLength = body.Length;
+                    using (Stream requestStream = request.GetRequestStream())
                     {
-                        case HttpStatusCode.OK:
-                            // GetReponseStream() creates a connected stream that can't be read twice due to
-                            // missing Seek() method. Therefore, copy responseStream to MemoryStream which
-                            // can be used for deserializing XML data as well as verification of signature.
-                            var responseStream = response.GetResponseStream();
-                            var memoryStream = new MemoryStream();
-                            responseStream.CopyTo(memoryStream);
-                            responsePayload = readResponse(context, memoryStream);
-                            memoryStream.Dispose();
-                            responseStream.Dispose();
-                            break;
-                        case HttpStatusCode.NoContent:
-                            break;
-                        default:
-                            throw new NetLicensingException(String.Format("Got unsupported response result code {0}: '{1}'", response.StatusCode, response.StatusDescription));
+                        requestStream.Write(body, 0, body.Length);
                     }
-                    response.Close();
                 }
-                #endregion
+
+                using (HttpWebResponse response = request.GetResponse() as HttpWebResponse)
+                {
+                    return new RawResponse { status = response.StatusCode, reason = response.StatusDescription, body = readBody(response) };
+                }
             }
             catch (WebException ex)
             {
-                #region HTTP and NetLicensing errors conversion to Exception
-                byte[] errorBody = null;
-                int? statusCode = null;
-                String reason = null;
                 using (HttpWebResponse response = ex.Response as HttpWebResponse)
                 {
-                    if (response != null)
+                    if (response == null)
                     {
-                        statusCode = (int)response.StatusCode;
-                        reason = response.StatusDescription;
-                        if (response.ContentLength > 0)
-                        {
-                            var buffer = new MemoryStream();
-                            response.GetResponseStream().CopyTo(buffer);
-                            errorBody = buffer.ToArray();
-                        }
-                        response.Close();
+                        throw buildError(null, null, null, ex);
                     }
+                    throw buildError(readBody(response), (int)response.StatusCode, response.StatusDescription, ex);
                 }
-                throw buildError(errorBody, statusCode, reason, ex);
-                #endregion
             }
-            return responsePayload;
+        }
+
+        /// <summary>Reads the whole body. Content-Length is not used: chunked responses have none.</summary>
+        private static byte[] readBody(HttpWebResponse response)
+        {
+            using (Stream stream = response.GetResponseStream())
+            using (var buffer = new MemoryStream())
+            {
+                stream.CopyTo(buffer);
+                return buffer.ToArray();
+            }
+        }
+
+        /// <summary>Converts a successful response into the NetLicensing document; 204 gives null.</summary>
+        private static netlicensing parseResponse(Context context, String path, RawResponse response)
+        {
+            switch (response.status)
+            {
+                case HttpStatusCode.OK:
+                    return readResponse(context, path, response.body);
+                case HttpStatusCode.NoContent:
+                    return null;
+                default:
+                    throw unexpectedStatus(response);
+            }
+        }
+
+        /// <summary>Checks a successful response like <see cref="parseResponse"/> and returns it as XML text.</summary>
+        private static String xmlText(Context context, String path, RawResponse response)
+        {
+            if (response.status != HttpStatusCode.OK)
+            {
+                throw unexpectedStatus(response);
+            }
+            readResponse(context, path, response.body);
+            return Encoding.UTF8.GetString(response.body).TrimStart('\uFEFF');
+        }
+
+        private static NetLicensingException unexpectedStatus(RawResponse response)
+        {
+            return new NetLicensingException(String.Format("Got unsupported response result code {0}: '{1}'", (int)response.status, response.reason))
+            {
+                statusCode = (int)response.status
+            };
+        }
+
+        private sealed class RawResponse
+        {
+            public HttpStatusCode status;
+            public String reason;
+            public byte[] body;
         }
 
         private static String buildPayload(Dictionary<String, String> parameters)
@@ -172,21 +195,57 @@ namespace NetLicensingClient.RestController
             return "NetLicensing/C# " + Constants.NETLICENSING_VERSION + "/" + System.Environment.Version + " (https://netlicensing.io)";
         }
 
-        /// <summary>Deserializes a successful response and verifies its signature if a public key is configured.</summary>
-        private static netlicensing readResponse(Context context, MemoryStream body)
+        /// <summary>
+        /// Deserializes a successful response. NetLicensing signs only validation responses, so only those are checked,
+        /// and only if the context has a public key and an API key.
+        /// </summary>
+        private static netlicensing readResponse(Context context, String path, byte[] body)
         {
-            body.Position = 0;
-            netlicensing payload = deserialize(body);
-
-            if (!string.IsNullOrEmpty(context.publicKey) && !string.IsNullOrEmpty(context.apiKey))
+            String text = Encoding.UTF8.GetString(body).TrimStart('\uFEFF');
+            netlicensing payload = parse(text);
+            if (isValidation(path) && !string.IsNullOrEmpty(context.publicKey) && !string.IsNullOrEmpty(context.apiKey))
             {
-                var responseString = Encoding.UTF8.GetString(body.ToArray()).TrimStart('\uFEFF');
-                if (!SignatureUtils.check(responseString, context.publicKey))
-                {
-                    throw new NetLicensingException("XML signature could not be verified");
-                }
+                verifySignature(text, context.publicKey);
             }
             return payload;
+        }
+
+        private static bool isValidation(String path)
+        {
+            return path.EndsWith("/" + Constants.Licensee.ENDPOINT_PATH_VALIDATE, StringComparison.Ordinal);
+        }
+
+        /// <summary>Deserializes a NetLicensing document; anything else throws <see cref="NetLicensingException"/>.</summary>
+        internal static netlicensing parse(String xml)
+        {
+            try
+            {
+                return deserialize(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
+            }
+            catch (InvalidOperationException ex)
+            {
+                String start = xml.Length > 200 ? xml.Substring(0, 200) + "..." : xml;
+                throw new NetLicensingException("The response is not a NetLicensing document: " + start, ex);
+            }
+        }
+
+        /// <summary>Throws <see cref="NetLicensingException"/> unless the XML carries one valid signature for the key.</summary>
+        internal static void verifySignature(String xml, String publicKey)
+        {
+            bool valid;
+            try
+            {
+                valid = SignatureUtils.check(xml, publicKey);
+            }
+            catch (Exception ex)
+            {
+                // Missing or repeated signature, malformed XML, or a public key that cannot be read
+                throw new NetLicensingException("XML signature could not be verified: " + ex.Message, ex);
+            }
+            if (!valid)
+            {
+                throw new NetLicensingException("XML signature could not be verified");
+            }
         }
 
         /// <summary>Converts an unsuccessful response into an exception that carries the NetLicensing error details.</summary>

@@ -15,6 +15,8 @@ public sealed class FakeServer : IDisposable
     public int Status { get; set; } = 200;
     public string Response { get; set; } = Xml("");
     public TimeSpan Delay { get; set; }
+    /// <summary>Send the response without Content-Length, as some proxies do.</summary>
+    public bool Chunked { get; set; }
     /// <summary>Challenge requests without credentials, as the real API does.</summary>
     public bool RequireAuth { get; set; } = true;
     public string BaseUrl { get; }
@@ -77,7 +79,10 @@ public sealed class FakeServer : IDisposable
                 {
                     var bytes = Encoding.UTF8.GetBytes(Response);
                     http.Response.ContentType = "application/xml";
-                    http.Response.ContentLength64 = bytes.Length;
+                    if (Chunked)
+                        http.Response.SendChunked = true;
+                    else
+                        http.Response.ContentLength64 = bytes.Length;
                     await http.Response.OutputStream.WriteAsync(bytes);
                 }
                 http.Response.Close();

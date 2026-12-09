@@ -1,12 +1,7 @@
 ﻿using NetLicensingClient.Entities;
 using NetLicensingClient.RestController;
-using NetLicensingClient.Utils;
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Text;
-using System.Xml.Linq;
-using System.Xml.Serialization;
 
 namespace NetLicensingClient
 {
@@ -17,20 +12,14 @@ namespace NetLicensingClient
             return convertValidationResult(requestValidation(context, number, validationParameters, timeoutInMilliseconds));
         }
 
+        /// <summary>
+        /// Checks a validation file from <see cref="retrieveValidationFile"/> without a connection. The file must carry
+        /// one valid signature for <c>context.publicKey</c>; otherwise <see cref="NetLicensingException"/> is thrown.
+        /// </summary>
         public static ValidationResult validateOffline(Context context, string validationFile)
         {
-            if (!SignatureUtils.check(validationFile, context.publicKey)) 
-            {
-                throw new NetLicensingException("XML signature could not be verified");
-            }
-
-            byte[] byteArray = Encoding.UTF8.GetBytes(validationFile);
-            MemoryStream stream = new MemoryStream(byteArray);
-
-            XmlSerializer serializer = new XmlSerializer(typeof(netlicensing));
-            netlicensing response = (netlicensing)serializer.Deserialize(stream);
-
-            return convertValidationResult(response);
+            NetLicensingAPI.verifySignature(validationFile, context.publicKey);
+            return convertValidationResult(NetLicensingAPI.parse(validationFile));
         }
 
         /// <summary>
