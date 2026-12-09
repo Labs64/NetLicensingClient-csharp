@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Xml;
@@ -232,55 +233,18 @@ namespace NetLicensingClient
 
                 #region ****************** Token
 
-                string privateKey = @"-----BEGIN PRIVATE KEY-----
-MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC7mCuhtyeM+HM6
-/IbTkM45bpKVQgpruiaEksheXwPx+iG4dRpkugYDYWi3g4/+oVKDQMrh6BsJtT6k
-Otqwy8q81MIzPDTKnNvIERphKbrC0R5TjmmlrCPQeM6Hc1GnYOzSFHzFIwoVFz/h
-3zuGySPKMpc6qg5mGqNfBiTuhwh7oAM+kXhgKzl5jj/cIvUmci12UpBGyXxknRip
-75+KB/1qAJa9DQ7R9pF2aCavt5SFT1pc29IlpUlduDpOOGHFW6PN6EXyyH/uzGAb
-CpvK6cTXk5ajp0CtELI1R5E6770mni0RP7ZED8+6pBtZboRslYGGmSo13OL0Ji6G
-5SO+TyZ3AgMBAAECggEBAItqwjKDbg9kri7Ocl1Vpw4j0SjAVgJN7EZm2CbaspHp
-dZoi3aSyY7mrcSnBywhQWIRXaPCPkVibrJxdaR4vttKzxEhTnGBgRy7fFx3S54vV
-4pXypy2LS2qp/cPIvoyIijhvJXNVYS7fgoiZYSIA5mplQuNEc0MK1RPP+y6SiIlm
-0SEXUXl5OYn3AGQ6hJJXxbN36kOtcwb33C/cY3b9jPl1acAVk84dFl0aAv92ArST
-PahsxQDbRDaDxZ/lfk1mZqPexiWorAZWMck8nOyZhKu5/oXy6OcXfqVjdwmlqY05
-hNS7mxSOUy+7umqbcV/bdhvqMJr+DeI1vqQS5J+t3vECgYEA8GZ6oxUiuwYJ98jS
-Nx+i7Jj+ZTEFJ7WiepX5mOU13GlS0vAvhPdK9juEYbS7Znpp35WgwxuPsCn9hXIO
-gjR0eSYN7QB5RVn7zjo+SQRw2C+HAt7G/wazq3ekSdNgKe8+Wa7YxLL8ypaOy1me
-7L4JQGgM6ORgnYH/+BC7P/KO80MCgYEAx8R7W2Fzo1I+RPfKQeVQ/i4a+/DMK0js
-XhpkMh/8NXbdHYNDdsQTQ2E8V+5gNi+zCqMuwIxA8cx9lAL32x1fMWnbHV9YwSFZ
-ZOEG/YFyqcBOtQztt8jHGtXN70FQdwSwqcFdntNTCjJquN2gX1n2qFR2bezcULaj
-Iiyc/j3AWr0CgYBQmbtidFKpq/OpnS5GBxhkBUO9/7p/vtlUCnad+bOeS73WNWtp
-RFRgzEGtVKBEUqSurwcwg0wgv2Nd24jbxOSMPeMLZE5En0/arBJ3/sIq6Xx1zOWh
-Wcjho4J0sicayDj6brIE+RHihqonqcusCmclrf0uFGwEQzLkJA/z98pP6wKBgAti
-iEE5+ZQqQMA/evhscEQ8Lm+DVq901Xu7d1BgAEivwIRJEdQ38n0Zko3UWQldiI+n
-oyd4Fs9w/wsrbCLBtsYjKUiwQWeoVebo6DQUZ4uDGTk6RmX9/FLsMnNbPpG547OZ
-AJPnqUjgfLKSduxYPTV0stcq85dqATwWXNAkhszlAoGBAOKLU6IKuiRLcOrVon/a
-KlXkjBMP2EkTVhuIzgZp6v7P8LK+UfU/6vkJvBW5U9ZosS7f13t7/bJ0AzfJLW6m
-J1IedEJExbLmuW7+HfEMyZ5g8dFJZvYBmN/zHQEhFUKDISDI2O2gmd9cPPsMnOxW
-WW8VMSYMi1Wtb9v7eRPvRZlE
------END PRIVATE KEY-----";
-                string publicKey = @"-----BEGIN PUBLIC KEY-----
-MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu5grobcnjPhzOvyG05DO
-OW6SlUIKa7omhJLIXl8D8fohuHUaZLoGA2Fot4OP/qFSg0DK4egbCbU+pDrasMvK
-vNTCMzw0ypzbyBEaYSm6wtEeU45ppawj0HjOh3NRp2Ds0hR8xSMKFRc/4d87hskj
-yjKXOqoOZhqjXwYk7ocIe6ADPpF4YCs5eY4/3CL1JnItdlKQRsl8ZJ0Yqe+figf9
-agCWvQ0O0faRdmgmr7eUhU9aXNvSJaVJXbg6TjhhxVujzehF8sh/7sxgGwqbyunE
-15OWo6dArRCyNUeROu+9Jp4tET+2RA/PuqQbWW6EbJWBhpkqNdzi9CYuhuUjvk8m
-dwIDAQAB
------END PUBLIC KEY-----";
-                string publicKeyWrong = @"-----BEGIN PUBLIC KEY-----
-MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtq96itv1m00/czFD7IzE
-mLiXPpvok1vjqB9VU6kTkq6QFGAfJF1G+m1fbK5NvpiDCsfuofdCFuhVnvLnzrpd
-xUlse8erWEr9p9RAyh25NMK9/v0MAEAYV7zRa+ZOh31G54DwR7zk0TxyVzxKpjPi
-wQSnv7UCY/IR7remLIYO92K7jAg9ZB4IHTuVulCtSrSQajZ8Ep2rFGPr8OeTsj9c
-rBPpmL/ShdJOnL4NR0UnVWSpsCFW6wEqNafcUWnWpb98V49/p7fWDFJ1Tg6+OlVg
-lgsNrqrqwJpxDLKnGAkkxHaVxSnZzAYh+HP8CbJmbzzE1GRXNgy3w+smWMv6M996
-9wIDAQAB
------END PUBLIC KEY-----";
-                Console.WriteLine("loaded privateKey: {0}", privateKey);
-                Console.WriteLine("loaded publicKey: {0}", publicKey);
-                Console.WriteLine("loaded publicKey_wrong: {0}", publicKeyWrong);
+                // A key pair for signing validation responses. A real application creates it once,
+                // keeps the private key secret and ships only the public key.
+                string privateKey, publicKey, publicKeyWrong;
+                using (RSA rsa = RSA.Create(2048))
+                {
+                    privateKey = rsa.ExportPkcs8PrivateKeyPem();
+                    publicKey = rsa.ExportSubjectPublicKeyInfoPem();
+                }
+                using (RSA otherRsa = RSA.Create(2048))
+                {
+                    publicKeyWrong = otherRsa.ExportSubjectPublicKeyInfoPem();
+                }
 
                 //NetLicensing supports API Key Identification to allow limited API access on vendor's behalf.
                 //See: https://netlicensing.io/wiki/security for details.
@@ -362,10 +326,16 @@ lgsNrqrqwJpxDLKnGAkkxHaVxSnZzAYh+HP8CbJmbzzE1GRXNgy3w+smWMv6M996
                 #endregion
 
                 #region ****************** Offline validation
+                // Fetch a signed validation file while online ...
+                context.securityMode = SecurityMode.APIKEY_IDENTIFICATION;
+                validationParameters.setForOfflineUse(true);
+                string validationFile = ValidationService.retrieveValidationFile(context, demoLicenseeNumber, validationParameters);
+                validationParameters.setForOfflineUse(false);
+                context.securityMode = SecurityMode.BASIC_AUTHENTICATION;
+
+                // ... and check it later without a connection
                 Context offlineContext = new Context();
                 offlineContext.publicKey = publicKey;
-
-                string validationFile = @"<?xml version=""1.0"" encoding=""UTF-8"" standalone=""yes""?><ns2:netlicensing xmlns=""http://www.w3.org/2000/09/xmldsig#"" xmlns:ns2=""http://netlicensing.labs64.com/schema/context"" ttl=""2023-11-01T12:25:25.670Z""><Signature><SignedInfo><CanonicalizationMethod Algorithm=""http://www.w3.org/TR/2001/REC-xml-c14n-20010315#WithComments""/><SignatureMethod Algorithm=""http://www.w3.org/2000/09/xmldsig#rsa-sha1""/><Reference URI=""""><Transforms><Transform Algorithm=""http://www.w3.org/2000/09/xmldsig#enveloped-signature""/></Transforms><DigestMethod Algorithm=""http://www.w3.org/2000/09/xmldsig#sha1""/><DigestValue>OBleNTD7xndej8XyDlrX+cDb/5A=</DigestValue></Reference></SignedInfo><SignatureValue>LYYecOiJgeazvZm508jEzQ799dkgZuve/pWst95dMhd07fT2o3f8Ln6kyTdMnbAgFLlza8034+Vw2zrrh8dJ/JAIlgRHhvs+vIy5RlTGUKp5UmJMx8tGv5LXVVcCaS4Yy9qQsjkn9OsuzRFS97xSgRg09D8AsqDfL0kKrqk5bPIfEqe8feLO7ZDdvVx/mXW/+Qjwc8uN/qrWOVPhvmOYDP7a/uCyyFpghmqEWGnLNiGoX6VHAk3jpJijRk3VwoErYF/8yEwb+pezbHOjd/UuK2FS5crOJipHgrC335p+WJUnS8I8ZDC64q308UCEmY6DZIegbyj3QXhqRvYKs+Jf1g==</SignatureValue></Signature><ns2:infos/><ns2:items><ns2:item type=""Licensee""><ns2:property name=""licenseeNumber"">IXXD7RDGF</ns2:property></ns2:item><ns2:item type=""ProductModuleValidation""><ns2:property name=""productModuleNumber"">MSXNPMNXS</ns2:property><ns2:property name=""valid"">true</ns2:property><ns2:property name=""expires"">2024-01-31T10:44:39.951Z</ns2:property><ns2:property name=""productModuleName"">Module using ""Subscription"" licensing model</ns2:property><ns2:property name=""warningLevel"">GREEN</ns2:property><ns2:property name=""licensingModel"">Subscription</ns2:property></ns2:item></ns2:items></ns2:netlicensing>";
 
                 Console.WriteLine("Offline validation file: {0}", validationFile);
 
