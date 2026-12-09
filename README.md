@@ -75,6 +75,23 @@ List<Product> products = await ProductService.listAsync(context, cancellationTok
 
 Errors are reported as `NetLicensingException`, as in the synchronous methods. The `InnerException` of the async methods is an `HttpRequestException` or a `TimeoutException` (the synchronous methods use `WebException`). Cancelling the token throws `OperationCanceledException`.
 
+## Bundles and notifications
+
+```csharp
+// Create licenses for a licensee from all license templates of a bundle
+List<License> licenses = BundleService.obtain(context, "yourBundleNumber", "yourLicenseeNumber");
+
+// Call a webhook whenever a license is created
+Notification notification = NotificationService.create(context, new Notification
+{
+    name = "License created",
+    active = true,
+    protocol = Constants.Notification.PROTOCOL_WEBHOOK,
+    events = new List<string> { Constants.Notification.EVENT_LICENSE_CREATED },
+    endpoint = "https://example.com/hook"
+});
+```
+
 # How to Contribute
 
 Everyone is welcome to contribute to this project!
