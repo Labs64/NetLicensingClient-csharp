@@ -217,7 +217,7 @@ See [notifications](https://netlicensing.io/wiki/notifications) and [reporting](
 
 ## Async
 
-Every method has an `...Async` version that takes an optional `CancellationToken`:
+Every method that calls the API has an `...Async` version that takes an optional `CancellationToken`:
 
 ```csharp
 ValidationResult result = await LicenseeService.validateAsync(context, "CUSTOMER-42", parameters, cancellationToken);

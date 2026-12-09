@@ -16,7 +16,8 @@ namespace NetLicensingClient
 
         /// <summary>
         /// Returns the HTML pricing table of a product module that uses the PricingTable licensing model.
-        /// For other licensing models NetLicensing answers with an error (<c>IllegalOperationException</c>).
+        /// For a product module with another licensing model, NetLicensing answers with status 400 and an HTML message:
+        /// the exception's <c>statusCode</c> is 400, its <c>errorId</c> is null, and the HTML is in its message.
         /// </summary>
         public static String renderPricingTable(Context context, String productModuleNumber)
         {
