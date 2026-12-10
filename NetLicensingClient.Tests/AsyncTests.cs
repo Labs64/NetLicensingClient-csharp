@@ -18,13 +18,13 @@ public sealed class AsyncTests : IDisposable
     };
 
     /// <summary>Runs both variants and requires identical requests on the wire and identical results.</summary>
-    private async Task Same(string responseItem, Func<Context, object?> sync, Func<Context, Task<object?>> async)
+    private async Task Same(string responseItem, Func<Context, object?> sync, Func<Context, Task<object?>> asyncCall)
     {
         server.Response = FakeServer.Xml(responseItem);
 
         var expected = Describe(sync(server.Context()));
         var expectedRequest = server.Last;
-        var actual = Describe(await async(server.Context()));
+        var actual = Describe(await asyncCall(server.Context()));
         var actualRequest = server.Last;
 
         Assert.Equal(expected, actual);
