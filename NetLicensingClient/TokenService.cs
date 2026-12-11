@@ -8,15 +8,14 @@ using NetLicensingClient.Entities;
 namespace NetLicensingClient
 {
     /// <summary>
-    /// C# representation of the Token Service. See NetLicensingAPI JavaDoc for details:
-    /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/TokenService.html
+    /// C# representation of the Token Service.
     /// </summary>
     public partial class TokenService
     {
         /// <summary>
-        /// Genarates token by its number. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/TokenService.html
+        /// Creates a token.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static Token create(Context context, Token newToken)
         {
             netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.Token.ENDPOINT_PATH, newToken.ToDictionary());
@@ -24,21 +23,21 @@ namespace NetLicensingClient
         }
 
         /// <summary>
-        /// Delete token by number. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/TokenService.html
+        /// Delete token by number.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static void delete(Context context, String number)
         {
-            NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.Token.ENDPOINT_PATH + "/" + number, null);
+            NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.Token.ENDPOINT_PATH + "/" + Utilities.pathSegment(number), null);
         }
 
         /// <summary>
-        /// Gets token by its number. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/TokenService.html
+        /// Gets token by its number.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static Token get(Context context, String number)
         {
-            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.Token.ENDPOINT_PATH + "/" + number, null);
+            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.Token.ENDPOINT_PATH + "/" + Utilities.pathSegment(number), null);
             return new Token(output.items.item[0]);
         }
 

@@ -55,7 +55,10 @@ namespace NetLicensingClient
         public String vendorNumber { get; set; }
 
         /// <summary>
-        /// Public key to verify XML signature.
+        /// PEM public key that matches the private key of the API key. It is used only for validate and
+        /// retrieveValidationFile responses when <see cref="apiKey"/> is set, and by validateOffline; a missing or
+        /// invalid signature then throws <see cref="NetLicensingException"/>. Without an apiKey, online responses are
+        /// not checked.
         /// </summary>
         public String publicKey { get; set; }
 
@@ -70,9 +73,9 @@ namespace NetLicensingClient
             sb.Append(baseUrl);
             sb.Append(Constants.SHOP_PATH);
             sb.Append("?vendorNumber=");
-            sb.Append(vendorNumber);
+            sb.Append(Uri.EscapeDataString(vendorNumber ?? ""));
             sb.Append("&licenseeNumber=");
-            sb.Append(licenseeNumber);
+            sb.Append(Uri.EscapeDataString(licenseeNumber ?? ""));
             return sb.ToString();
         }
     }

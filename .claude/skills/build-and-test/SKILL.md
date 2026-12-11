@@ -29,7 +29,7 @@ Run from the repository root, as CI does (`.github/workflows/netlicensing-csharp
     dotnet build -c Release
     dotnet test NetLicensingClient.Tests -c Release --no-build
     dotnet test NetLicensingClient.Tests -c Release --filter "FullyQualifiedName~ErrorHandlingTests"
-    dotnet test NetLicensingClient.Tests -c Release --collect:"XPlat Code Coverage"
+    dotnet test NetLicensingClient.Tests -c Release -p:CollectCoverage=true -p:Threshold=90 -p:ThresholdType=line
     dotnet pack NetLicensingClient/NetLicensingClient.csproj -c Release --no-build -o <scratchpad>/pkg
 
 - The tests need no network and no credentials: `FakeServer` (HttpListener on localhost) records requests and
@@ -43,7 +43,7 @@ Run from the repository root, as CI does (`.github/workflows/netlicensing-csharp
 
 - `dotnet run --project NetLicensingClient-demo` creates and deletes products, licensees and tokens on the
   shared public demo account (CI runs it too). Say so before running it; see the data-checks skill.
-- Never merge to master to "test" a change: a version bump on master is published to NuGet.
+- The release workflow publishes to NuGet and creates a public tag and release.
 
 ## Clean up
 

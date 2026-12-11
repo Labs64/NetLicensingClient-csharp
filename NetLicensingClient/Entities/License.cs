@@ -12,13 +12,13 @@ namespace NetLicensingClient.Entities
     public class License : BaseEntity
     {
         /// <summary>
-        /// Licesnee number of the license owner. See NetLicensingAPI JavaDoc for details:
+        /// Licensee number of the license owner. See NetLicensingAPI JavaDoc for details:
         /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/domain/entity/License.html
         /// </summary>
         public String licenseeNumber { get; set; }
 
         /// <summary>
-        /// Licesne template number of this license. See NetLicensingAPI JavaDoc for details:
+        /// License template number of this license. See NetLicensingAPI JavaDoc for details:
         /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/domain/entity/License.html
         /// </summary>
         public String licenseTemplateNumber { get; set; }

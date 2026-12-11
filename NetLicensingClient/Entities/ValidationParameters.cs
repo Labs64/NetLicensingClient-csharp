@@ -47,7 +47,7 @@ namespace NetLicensingClient.Entities
         }
 
         public void setLicenseeProperty(String key, String value) {
-            licenseeProperties.Add(key, value);
+            licenseeProperties[key] = value;
         }
 
         public void setLicenseeName (String licenseeName)
@@ -107,7 +107,7 @@ namespace NetLicensingClient.Entities
 
         public void put(String productModuleNumber, String key, String value) 
         {
-            getProductModuleValidationParameters(productModuleNumber).Add(key, value);
+            getProductModuleValidationParameters(productModuleNumber)[key] = value;
         }
     }
 }

@@ -23,7 +23,9 @@ Composition module = result.getProductModuleValidation("M001");
 bool valid = module.properties.ContainsKey("valid") && module["valid"].value == "true";
 ```
 
-Set `context.publicKey` to check signed responses. `ValidationService.retrieveValidationFile` and `ValidationService.validateOffline` let your application keep working without a connection.
+Set `context.publicKey`, with an API key that has the matching private key, to check signed validation responses: a missing or invalid signature throws `NetLicensingException`. Without an API key, online responses are not checked.
+
+`ValidationService.retrieveValidationFile` and `ValidationService.validateOffline` let your application keep working without a connection. Offline validation checks the signature only: compare `getTtl()` with the current time, and `getLicenseeNumber()` with the customer you expect.
 
 ## What else it covers
 

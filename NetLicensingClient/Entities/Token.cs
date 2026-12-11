@@ -41,7 +41,11 @@ namespace NetLicensingClient.Entities
             {
                 if (!base.setFromProperty(p)) // Not BaseEntity property?
                 {
-                    // custom property
+                    // custom property; the type is also kept here for callers that read it from tokenProperties
+                    if (Constants.Token.TOKEN_TYPE.Equals(p.name))
+                    {
+                        tokenType = p.Value;
+                    }
                     if (!tokenProperties.ContainsKey(p.name))
                     {
                         tokenProperties.Add(p.name, p.Value);

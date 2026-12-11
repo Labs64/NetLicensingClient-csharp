@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -17,6 +16,28 @@ namespace NetLicensingClient
     class NetLicensingClient_demo
     {
         static int Main(string[] args)
+        {
+            bool cleanedUp = true;
+            int result = run(ref cleanedUp);
+            // Anything left on the shared demo account is a failure too
+            return cleanedUp ? result : 1;
+        }
+
+        private static void expectRefused(string what, Action validation)
+        {
+            try
+            {
+                validation();
+            }
+            catch (NetLicensingException e)
+            {
+                Console.WriteLine("Refused as expected ({0}): {1}", what, e.Message);
+                return;
+            }
+            throw new Exception("The validation should have been refused: " + what);
+        }
+
+        private static int run(ref bool cleanedUp)
         {
             Context context = new Context();
             context.baseUrl = "https://go.netlicensing.io/core/v2/rest";
@@ -255,10 +276,11 @@ namespace NetLicensingClient
                 ConsoleWriter.WriteEntity("Created APIKey:", apiKey);
                 context.apiKey = apiKey.number;
 
-                newToken.tokenType = Constants.Token.TYPE_SHOP;
-                newToken.tokenProperties.Add(Constants.Licensee.LICENSEE_NUMBER, demoLicenseeNumber);
+                Token newShopToken = new Token();
+                newShopToken.tokenType = Constants.Token.TYPE_SHOP;
+                newShopToken.tokenProperties.Add(Constants.Licensee.LICENSEE_NUMBER, demoLicenseeNumber);
                 context.securityMode = SecurityMode.APIKEY_IDENTIFICATION;
-                Token shopToken = TokenService.create(context, newToken);
+                Token shopToken = TokenService.create(context, newShopToken);
                 context.securityMode = SecurityMode.BASIC_AUTHENTICATION;
                 ConsoleWriter.WriteEntity("Got the following shop token:", shopToken);
 
@@ -288,36 +310,20 @@ namespace NetLicensingClient
                 validationResult = LicenseeService.validate(context, demoLicenseeNumber, validationParameters);
                 ConsoleWriter.WriteEntity("Validation result (Basic Auth):", validationResult);
 
-                OSPlatform operatingSystem = GetOperatingSystem();
-                Console.WriteLine("operatingSystem: {0}", operatingSystem);
+                // Validate using APIKey
+                context.securityMode = SecurityMode.APIKEY_IDENTIFICATION;
+                validationResult = LicenseeService.validate(context, demoLicenseeNumber, validationParameters);
+                ConsoleWriter.WriteEntity("Validation result (APIKey):", validationResult);
 
-                // Verify signature on Linux or OSX only
-                // TODO: https://github.com/Labs64/NetLicensingClient-csharp/issues/25
-                if (operatingSystem.Equals(OSPlatform.Linux) || operatingSystem.Equals(OSPlatform.OSX))
-                {
-                    // Validate using APIKey
-                    context.securityMode = SecurityMode.APIKEY_IDENTIFICATION;
-                    validationResult = LicenseeService.validate(context, demoLicenseeNumber, validationParameters);
-                    ConsoleWriter.WriteEntity("Validation result (APIKey):", validationResult);
+                // Validate using APIKey signed
+                context.publicKey = publicKey;
+                validationResult = LicenseeService.validate(context, demoLicenseeNumber, validationParameters);
+                ConsoleWriter.WriteEntity("Validation result (APIKey / signed):", validationResult);
 
-                    // Validate using APIKey signed
-                    context.securityMode = SecurityMode.APIKEY_IDENTIFICATION;
-                    context.publicKey = publicKey;
-                    validationResult = LicenseeService.validate(context, demoLicenseeNumber, validationParameters);
-                    ConsoleWriter.WriteEntity("Validation result (APIKey / signed):", validationResult);
-
-                    // Validate using APIKey wrongly signed
-                    context.securityMode = SecurityMode.APIKEY_IDENTIFICATION;
-                    context.publicKey = publicKeyWrong;
-                    try
-                    {
-                        validationResult = LicenseeService.validate(context, demoLicenseeNumber, validationParameters);
-                    }
-                    catch (NetLicensingException e)
-                    {
-                        Console.WriteLine("Validation result exception (APIKey / wrongly signed): {0}", e);
-                    }
-                }
+                // A signature that does not match the public key must be refused
+                context.publicKey = publicKeyWrong;
+                expectRefused("APIKey / wrongly signed",
+                    () => LicenseeService.validate(context, demoLicenseeNumber, validationParameters));
 
                 // Reset context for futher use
                 context.securityMode = SecurityMode.BASIC_AUTHENTICATION;
@@ -345,14 +351,8 @@ namespace NetLicensingClient
 
                 offlineContext.publicKey = publicKeyWrong;
 
-                try
-                {
-                    validationOfflineResult = ValidationService.validateOffline(offlineContext, validationFile);
-                }
-                catch (NetLicensingException e)
-                {
-                    Console.WriteLine("Offline validation result exception (APIKey / wrongly signed): {0}", e);
-                }
+                expectRefused("offline / wrongly signed",
+                    () => ValidationService.validateOffline(offlineContext, validationFile));
 
                 #endregion
 
@@ -434,11 +434,13 @@ namespace NetLicensingClient
                 }
                 catch (NetLicensingException e)
                 {
+                    cleanedUp = false;
                     Console.WriteLine("Got NetLicensing exception during cleanup:");
                     Console.WriteLine(e);
                 }
                 catch (Exception e)
                 {
+                    cleanedUp = false;
                     Console.WriteLine("Got exception during cleanup:");
                     Console.WriteLine(e);
                 }
@@ -459,27 +461,6 @@ namespace NetLicensingClient
 		{
 			return "DEMO-"+prefix+number;
 		}
-
-
-        private static OSPlatform GetOperatingSystem()
-        {
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-            {
-                return OSPlatform.OSX;
-            }
-
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-            {
-                return OSPlatform.Linux;
-            }
-
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-            {
-                return OSPlatform.Windows;
-            }
-
-            throw new Exception("Cannot determine operating system!");
-        }
 
     }
 }

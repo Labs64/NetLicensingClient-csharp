@@ -72,7 +72,7 @@ namespace NetLicensingClient
 
         private static String itemPath(String number)
         {
-            return Constants.Bundle.ENDPOINT_PATH + "/" + number;
+            return Constants.Bundle.ENDPOINT_PATH + "/" + Utilities.pathSegment(number);
         }
     }
 }

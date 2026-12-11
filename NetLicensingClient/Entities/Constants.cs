@@ -40,7 +40,6 @@ namespace NetLicensingClient.Entities
             public const String LICENSING_INFO = "licensingInfo";
             public const String DISCOUNTS = "discounts";
 
-            [System.Obsolete("Product.PROP_LICENSEE_SECRET_MODE is obsolete, use ProductModule.PROP_LICENSEE_SECRET_MODE instead")]
             public const String PROP_LICENSEE_SECRET_MODE = "licenseeSecretMode";
             public const String PROP_VAT_MODE = "vatMode";
 
@@ -58,7 +57,11 @@ namespace NetLicensingClient.Entities
             internal const String TYPE_NAME = "ProductModule";
             internal const String PRODUCT_MODULE_LICENSING_MODEL = "licensingModel";
             internal const String PRODUCT_MODULE_NUMBER = "productModuleNumber";
+            [System.Obsolete("licenseeSecretMode belongs to the product: use Product.PROP_LICENSEE_SECRET_MODE, or PROP_NODE_SECRET_MODE for NodeLocked modules")]
             public const String PROP_LICENSEE_SECRET_MODE = "licenseeSecretMode";
+            public const String PROP_NODE_SECRET_MODE = "nodeSecretMode";
+            public const String NODE_SECRET_MODE_PREDEFINED = "PREDEFINED";
+            public const String NODE_SECRET_MODE_CLIENT = "CLIENT";
         }
 
         public class LicenseTemplate
@@ -176,6 +179,7 @@ namespace NetLicensingClient.Entities
             public const String EVENT_LICENSEE_CREATED = "LICENSEE_CREATED";
             public const String EVENT_LICENSE_CREATED = "LICENSE_CREATED";
             public const String EVENT_WARNING_LEVEL_CHANGED = "WARNING_LEVEL_CHANGED";
+            public const String EVENT_PAYMENT_TRANSACTION_PROCESSED = "PAYMENT_TRANSACTION_PROCESSED";
         }
 
         public class Utility

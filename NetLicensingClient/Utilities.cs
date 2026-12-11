@@ -45,10 +45,17 @@ namespace NetLicensingClient.RestController
             return new Page<T>(source.items.item == null ? Enumerable.Empty<T>() : source.items.item.Select(convert), source.items);
         }
 
-        /// <summary>Escapes a value used as a segment of the request path.</summary>
+        /// <summary>
+        /// Escapes a value used as a segment of the request path. Throws <see cref="NetLicensingException"/> for an empty
+        /// value, "." and "..", which would address another resource.
+        /// </summary>
         public static String pathSegment(String value)
         {
-            return Uri.EscapeDataString(value ?? "");
+            if (String.IsNullOrEmpty(value) || value == "." || value == "..")
+            {
+                throw new NetLicensingException(String.Format("Illegal entity number or path value: '{0}'", value));
+            }
+            return Uri.EscapeDataString(value);
         }
 
         public static Boolean CheckedParseBoolean(String source, String propertyName)
