@@ -15,6 +15,7 @@ namespace NetLicensingClient
         /// <summary>
         /// Returns all license types.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static List<String> listLicenseTypes(Context context)
         {
 
@@ -38,6 +39,7 @@ namespace NetLicensingClient
         /// <summary>
         /// Returns all licensing models.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static List<String> listLicensingModels(Context context)
         {
 
@@ -62,6 +64,7 @@ namespace NetLicensingClient
         /// <summary>
         /// Returns all countries with their VAT rate and EU membership.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static List<Country> listCountries(Context context)
         {
             netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.Utility.ENDPOINT_PATH + "/" + Constants.Utility.COUNTRIES, null);
@@ -71,6 +74,7 @@ namespace NetLicensingClient
         /// <summary>
         /// Returns the codes of all supported currencies, for example <c>EUR</c>.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static List<String> listCurrencies(Context context)
         {
             netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.Utility.ENDPOINT_PATH + "/" + Constants.Utility.CURRENCIES, null);

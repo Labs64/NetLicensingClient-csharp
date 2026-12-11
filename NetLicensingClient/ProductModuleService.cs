@@ -6,15 +6,14 @@ using NetLicensingClient.Entities;
 namespace NetLicensingClient
 {
     /// <summary>
-    /// C# representation of the ProductModule Service. See NetLicensingAPI JavaDoc for details:
-    /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/ProductModuleService.html
+    /// C# representation of the ProductModule Service.
     /// </summary>
     public partial class ProductModuleService 
     {
         /// <summary>
-        /// Creates new ProductModel object with given properties. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/ProductModuleService.html
+        /// Creates new ProductModel object with given properties.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static ProductModule create(Context context, String productNumber, ProductModule newProductModule)
         {
             newProductModule.productNumber = productNumber;
@@ -23,19 +22,19 @@ namespace NetLicensingClient
         }
 
         /// <summary>
-        /// Gets product module by its number. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/ProductModuleService.html
+        /// Gets product module by its number.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static ProductModule get(Context context, String number)
         {
-            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.ProductModule.ENDPOINT_PATH + "/" + number, null);
+            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.ProductModule.ENDPOINT_PATH + "/" + Utilities.pathSegment(number), null);
             return new ProductModule(output.items.item[0]);
         }
 
         /// <summary>
-        /// Returns all product modules of a vendor. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/ProductModuleService.html
+        /// Returns all product modules of a vendor.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static List<ProductModule> list(Context context, String filter)
         {
             Dictionary<String, String> parameters = new Dictionary<String, String>();
@@ -50,23 +49,23 @@ namespace NetLicensingClient
         }
 
         /// <summary>
-        /// Updates product module properties. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/ProductModuleService.html
+        /// Updates product module properties.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static ProductModule update(Context context, String number, ProductModule updateProductModule)
         {
             updateProductModule.number = number;
-            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.ProductModule.ENDPOINT_PATH + "/" + number, updateProductModule.ToDictionary());
+            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.ProductModule.ENDPOINT_PATH + "/" + Utilities.pathSegment(number), updateProductModule.ToDictionary());
             return new ProductModule(output.items.item[0]);
         }
 
         /// <summary>
-        /// Deletes product module. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/ProductModuleService.html
+        /// Deletes product module.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static void delete(Context context, String number, bool forceCascade)
         {
-            NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.ProductModule.ENDPOINT_PATH + "/" + number, Utilities.forceCascadeToDict(forceCascade));
+            NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.ProductModule.ENDPOINT_PATH + "/" + Utilities.pathSegment(number), Utilities.forceCascadeToDict(forceCascade));
         }
 
     }

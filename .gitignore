@@ -120,3 +120,6 @@ UpgradeLog*.htm
 .DS_Store
 artifacts/
 coverage*.xml
+
+# coverage reports
+coverage.json

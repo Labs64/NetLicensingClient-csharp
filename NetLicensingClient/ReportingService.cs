@@ -14,6 +14,7 @@ namespace NetLicensingClient
         /// <summary>
         /// Returns a chart report. Use a name from <see cref="Constants.Reporting"/>.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         /// <param name="context">Context with vendor credentials or an API key with the <c>ROLE_APIKEY_ANALYTICS</c> role.</param>
         /// <param name="reportName">Name of the report, for example <see cref="Constants.Reporting.REQUESTS_DAY"/>.</param>
         /// <param name="filter">

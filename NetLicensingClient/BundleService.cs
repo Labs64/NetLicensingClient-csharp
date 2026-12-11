@@ -20,7 +20,7 @@ namespace NetLicensingClient
         /// <summary>Gets a bundle by its number.</summary>
         public static Bundle get(Context context, String number)
         {
-            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.Bundle.ENDPOINT_PATH + "/" + number, null);
+            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.Bundle.ENDPOINT_PATH + "/" + Utilities.pathSegment(number), null);
             return new Bundle(output.items.item[0]);
         }
 
@@ -35,14 +35,14 @@ namespace NetLicensingClient
         public static Bundle update(Context context, String number, Bundle updateBundle)
         {
             updateBundle.number = number;
-            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.Bundle.ENDPOINT_PATH + "/" + number, updateBundle.ToDictionary());
+            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.Bundle.ENDPOINT_PATH + "/" + Utilities.pathSegment(number), updateBundle.ToDictionary());
             return new Bundle(output.items.item[0]);
         }
 
         /// <summary>Deletes a bundle.</summary>
         public static void delete(Context context, String number)
         {
-            NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.Bundle.ENDPOINT_PATH + "/" + number, null);
+            NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.Bundle.ENDPOINT_PATH + "/" + Utilities.pathSegment(number), null);
         }
 
         /// <summary>Creates licenses for the licensee from all license templates of the bundle and returns them.</summary>
@@ -54,7 +54,7 @@ namespace NetLicensingClient
             {
                 parameters[Constants.Transaction.TRANSACTION_NUMBER] = transactionNumber;
             }
-            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.Bundle.ENDPOINT_PATH + "/" + number + "/" + Constants.Bundle.ENDPOINT_PATH_OBTAIN, parameters);
+            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.Bundle.ENDPOINT_PATH + "/" + Utilities.pathSegment(number) + "/" + Constants.Bundle.ENDPOINT_PATH_OBTAIN, parameters);
             return Utilities.toList(output, i => new License(i));
         }
     }

@@ -19,6 +19,7 @@ namespace NetLicensingClient
         /// For a product module with another licensing model, NetLicensing answers with status 400 and an HTML message:
         /// the exception's <c>statusCode</c> is 400, its <c>errorId</c> is null, and the HTML is in its message.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static String renderPricingTable(Context context, String productModuleNumber)
         {
             return NetLicensingAPI.requestText(context, Constants.PricingTable.ENDPOINT_PATH, parameters(productModuleNumber), HTML);

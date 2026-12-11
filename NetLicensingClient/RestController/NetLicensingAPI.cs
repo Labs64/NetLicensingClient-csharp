@@ -42,15 +42,6 @@ namespace NetLicensingClient.RestController
                 throw new NetLicensingException($"Illegal timeout value: {timeoutInMilliseconds}");
             }
 
-            // Workaround of the mod_proxy_ajp problem.
-            // mod_proxy_ajp has problem processing HTTP/1.1 POST request with delayed payload transmission (Expect: 100 Continue), causes 500 Server Error in AJP module.
-            // Resources on the topic:
-            // https://haacked.com/archive/2004/05/15/http-web-request-expect-100-continue.aspx
-            // https://stackoverflow.com/questions/3889574/apache-and-mod-proxy-not-handling-http-100-continue-from-client-http-417
-            // https://issues.apache.org/bugzilla/show_bug.cgi?id=46709
-            // https://issues.apache.org/bugzilla/show_bug.cgi?id=47087
-            ServicePointManager.Expect100Continue = false;
-
             String payload = buildPayload(parameters);
             String url = context.baseUrl + "/" + path;
             if (method != Method.POST && payload.Length > 0)
@@ -60,6 +51,15 @@ namespace NetLicensingClient.RestController
 
             HttpWebRequest request = WebRequest.Create(url) as HttpWebRequest;
             request.UserAgent = userAgent();
+            // Workaround of the mod_proxy_ajp problem.
+            // mod_proxy_ajp has problem processing HTTP/1.1 POST request with delayed payload transmission (Expect: 100 Continue), causes 500 Server Error in AJP module.
+            // Resources on the topic:
+            // https://haacked.com/archive/2004/05/15/http-web-request-expect-100-continue.aspx
+            // https://stackoverflow.com/questions/3889574/apache-and-mod-proxy-not-handling-http-100-continue-from-client-http-417
+            // https://issues.apache.org/bugzilla/show_bug.cgi?id=46709
+            // https://issues.apache.org/bugzilla/show_bug.cgi?id=47087
+            // Set on this connection only: the static ServicePointManager setting would change the whole application.
+            request.ServicePoint.Expect100Continue = false;
             switch (method)
             {
                 case Method.GET: request.Method = "GET"; break;
@@ -88,6 +88,8 @@ namespace NetLicensingClient.RestController
             request.Accept = accept;
             request.SendChunked = false;
             request.Timeout = timeoutInMilliseconds;
+            // Timeout does not cover reading the response body; this does, per read.
+            request.ReadWriteTimeout = timeoutInMilliseconds;
 
             try
             {
@@ -114,8 +116,22 @@ namespace NetLicensingClient.RestController
                     {
                         throw buildError(null, null, null, ex);
                     }
-                    throw buildError(readBody(response), (int)response.StatusCode, response.StatusDescription, ex);
+                    byte[] errorBody = null;
+                    try
+                    {
+                        errorBody = readBody(response);
+                    }
+                    catch (Exception readError) when (readError is IOException || readError is WebException)
+                    {
+                        // The status alone still describes the failure
+                    }
+                    throw buildError(errorBody, (int)response.StatusCode, response.StatusDescription, ex);
                 }
+            }
+            catch (IOException ex)
+            {
+                // The connection broke or timed out while the body was sent or read
+                throw buildError(null, null, null, new WebException(ex.Message, ex));
             }
         }
 

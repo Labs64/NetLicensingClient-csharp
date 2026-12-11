@@ -5,6 +5,7 @@ on:
     branches: [ master ]
   pull_request:
     branches: [ master ]
+  workflow_call:
 
 permissions:
   contents: read
@@ -28,10 +29,26 @@ jobs:
       run: dotnet restore
     - name: Build
       run: dotnet build --configuration Release --no-restore
-    - name: Test
-      run: dotnet test NetLicensingClient.Tests --configuration Release --no-build
+    - name: Test, with at least 90% line coverage
+      run: >-
+        dotnet test NetLicensingClient.Tests --configuration Release --no-build
+        -p:CollectCoverage=true -p:Threshold=90 -p:ThresholdType=line
     - name: Check package compatibility
       run: dotnet pack ./NetLicensingClient/NetLicensingClient.csproj --configuration Release --no-build --output artifacts
-    - name: Run demo against the live API
-      if: matrix.os == 'windows-latest'
-      run: dotnet run --project NetLicensingClient-demo --configuration Release --no-build
+
+  demo:
+    name: Demo against the live demo account
+    needs: build
+    runs-on: ubuntu-latest
+    # the demo account is shared: one demo run at a time
+    concurrency: netlicensing-csharp-demo
+    steps:
+    - uses: actions/checkout@v7
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: |
+          8.0.x
+          10.0.x
+    - name: Run the demo
+      run: dotnet run --project NetLicensingClient-demo --configuration Release

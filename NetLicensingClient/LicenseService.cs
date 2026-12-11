@@ -6,15 +6,14 @@ using NetLicensingClient.Entities;
 namespace NetLicensingClient
 {
     /// <summary>
-    /// C# representation of the License Service. See NetLicensingAPI JavaDoc for details:
-    /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/LicenseService.html
+    /// C# representation of the License Service.
     /// </summary>
     public partial class LicenseService
     {
         /// <summary>
-        /// Creates new license object with given properties. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/LicenseService.html
+        /// Creates new license object with given properties.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static License create(Context context, String licenseeNumber, String licenseTemplateNumber, String transactionNumber, License newLicense)
         {
             newLicense.licenseeNumber = licenseeNumber;
@@ -30,19 +29,19 @@ namespace NetLicensingClient
         }
 
         /// <summary>
-        /// Gets license by its number. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/LicenseService.html
+        /// Gets license by its number.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static License get(Context context, String number)
         {
-            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.License.ENDPOINT_PATH + "/" + number, null);
+            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.License.ENDPOINT_PATH + "/" + Utilities.pathSegment(number), null);
             return new License(output.items.item[0]);
         }
 
         /// <summary>
-        /// Returns all licenses of a vendor. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/LicenseService.html
+        /// Returns all licenses of a vendor.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static List<License> list(Context context, String filter)
         {
             Dictionary<String, String> parameters = new Dictionary<String, String>();
@@ -57,30 +56,31 @@ namespace NetLicensingClient
         }
 
         /// <summary>
-        /// Updates license properties. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/LicenseService.html
+        /// Updates license properties.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static License update(Context context, String number, String transactionNumber, License updateLicense)
         {
-            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.License.ENDPOINT_PATH + "/" + number, updateParameters(transactionNumber, updateLicense));
+            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.License.ENDPOINT_PATH + "/" + Utilities.pathSegment(number), updateParameters(transactionNumber, updateLicense));
             return new License(output.items.item[0]);
         }
 
         /// <summary>
-        /// Deletes license. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/LicenseService.html
+        /// Deletes license.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static void delete(Context context, String number)
         {
-            NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.License.ENDPOINT_PATH + "/" + number, null);
+            NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.License.ENDPOINT_PATH + "/" + Utilities.pathSegment(number), null);
         }
 
         /// <summary>
         /// Deletes license. With <paramref name="forceCascade"/> set, entities that depend on the license are deleted too.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static void delete(Context context, String number, Boolean forceCascade)
         {
-            NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.License.ENDPOINT_PATH + "/" + number, Utilities.forceCascadeToDict(forceCascade));
+            NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.License.ENDPOINT_PATH + "/" + Utilities.pathSegment(number), Utilities.forceCascadeToDict(forceCascade));
         }
 
         private static Dictionary<String, String> updateParameters(String transactionNumber, License updateLicense)

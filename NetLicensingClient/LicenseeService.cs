@@ -6,15 +6,14 @@ using NetLicensingClient.Entities;
 namespace NetLicensingClient
 {
     /// <summary>
-    /// C# representation of the Licensee Service. See NetLicensingAPI JavaDoc for details:
-    /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/LicenseeService.html
+    /// C# representation of the Licensee Service.
     /// </summary>
     public partial class LicenseeService
     {
         /// <summary>
-        /// Creates new licensee object with given properties. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/LicenseeService.html
+        /// Creates new licensee object with given properties.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static Licensee create(Context context, String productNumber, Licensee newLicensee)
         {
             newLicensee.productNumber = productNumber;
@@ -23,19 +22,19 @@ namespace NetLicensingClient
         }
 
         /// <summary>
-        /// Gets licensee by its number. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/LicenseeService.html
+        /// Gets licensee by its number.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static Licensee get(Context context, String number)
         {
-            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.Licensee.ENDPOINT_PATH + "/" + number, null);
+            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.GET, Constants.Licensee.ENDPOINT_PATH + "/" + Utilities.pathSegment(number), null);
             return new Licensee(output.items.item[0]);
         }
 
         /// <summary>
-        /// Returns all licensees of a vendor. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/LicenseeService.html
+        /// Returns all licensees of a vendor.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static List<Licensee> list(Context context, String filter)
         {
             Dictionary<String, String> parameters = new Dictionary<String, String>();
@@ -50,29 +49,29 @@ namespace NetLicensingClient
         }
 
         /// <summary>
-        /// Updates licensee properties. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/LicenseeService.html
+        /// Updates licensee properties.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static Licensee update(Context context, String number, Licensee updateLicensee)
         {
             updateLicensee.number = number;
-            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.Licensee.ENDPOINT_PATH + "/" + number, updateLicensee.ToDictionary());
+            netlicensing output = NetLicensingAPI.request(context, NetLicensingAPI.Method.POST, Constants.Licensee.ENDPOINT_PATH + "/" + Utilities.pathSegment(number), updateLicensee.ToDictionary());
             return new Licensee(output.items.item[0]);
         }
 
         /// <summary>
-        /// Deletes licensee. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/LicenseeService.html
+        /// Deletes licensee.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static void delete(Context context, String number, Boolean forceCascade)
         {
-            NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.Licensee.ENDPOINT_PATH + "/" + number, Utilities.forceCascadeToDict(forceCascade));
+            NetLicensingAPI.request(context, NetLicensingAPI.Method.DELETE, Constants.Licensee.ENDPOINT_PATH + "/" + Utilities.pathSegment(number), Utilities.forceCascadeToDict(forceCascade));
         }
 
         /// <summary>
-        /// Validates active licenses of the licensee. See NetLicensingAPI JavaDoc for details:
-        /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/service/LicenseeService.html
+        /// Validates active licenses of the licensee.
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         [System.Obsolete("validate(Context, String, String, String, ValidationParameters) is obsolete, use validate(Context, String, ValidationParameters) instead")]
         public static ValidationResult validate(Context context, String number, String productNumber, String licenseeName, ValidationParameters validationParameters)
         {
@@ -93,6 +92,7 @@ namespace NetLicensingClient
         /// In the case of multiple product modules validation, required parameters indexes will be added automatically.
         /// See NetLicensingAPI for details: https://netlicensing.io/wiki/licensee-services#validate-licensee
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static ValidationResult validate(Context context, String number, ValidationParameters validationParameters, int timeoutInMilliseconds = 100000)
         {
             return ValidationService.validate(context, number, validationParameters, timeoutInMilliseconds);
@@ -102,13 +102,14 @@ namespace NetLicensingClient
         /// Transfer licenses between licensees.
         /// https://netlicensing.io/wiki/licensee-services#transfer-licenses
         /// </summary>
+        /// <exception cref="NetLicensingException">The request fails or NetLicensing rejects it.</exception>
         public static void transfer (Context context, String number, String sourceLicenseeNumber)
         {
         	Dictionary<String, String> parameters = new Dictionary<String, String> ();
         	if (!String.IsNullOrEmpty (sourceLicenseeNumber)) {
         		parameters.Add ("sourceLicenseeNumber", sourceLicenseeNumber);
         	}
-        	NetLicensingAPI.request (context, NetLicensingAPI.Method.POST, Constants.Licensee.ENDPOINT_PATH + "/" + number + "/" + Constants.Licensee.ENDPOINT_PATH_TRANSFER, parameters);
+        	NetLicensingAPI.request (context, NetLicensingAPI.Method.POST, Constants.Licensee.ENDPOINT_PATH + "/" + Utilities.pathSegment(number) + "/" + Constants.Licensee.ENDPOINT_PATH_TRANSFER, parameters);
         }
 
     }

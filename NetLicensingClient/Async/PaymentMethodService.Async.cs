@@ -39,7 +39,7 @@ namespace NetLicensingClient
 
         private static String itemPath(String number)
         {
-            return Constants.PaymentMethod.ENDPOINT_PATH + "/" + number;
+            return Constants.PaymentMethod.ENDPOINT_PATH + "/" + Utilities.pathSegment(number);
         }
     }
 }

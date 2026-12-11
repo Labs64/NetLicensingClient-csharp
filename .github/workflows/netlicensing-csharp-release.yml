@@ -1,44 +1,59 @@
 name: NetLicensing C# Client - Release
 
-# Publishes to nuget.org with Trusted Publishing: the job exchanges its GitHub OIDC token for a
-# NuGet API key that is valid for one hour, so no long-lived key is stored in the repository.
+# Publishes PackageVersion to nuget.org, then creates its tag and GitHub release with notes generated from the pull
+# requests merged since the previous release. Edit the notes afterwards into "New", "Fixed" and "Behaviour change".
+# Start it by hand on master after the version was bumped.
+#
+# Publishing uses Trusted Publishing: the job exchanges its GitHub OIDC token for a NuGet API key that is valid for
+# one hour, so no long-lived key is stored in the repository.
 # nuget.org policy: owner Labs64 · repository NetLicensingClient-csharp ·
 # workflow netlicensing-csharp-release.yml · environment nuget
 
 on:
-  workflow_run:
-    workflows: ["NetLicensing C# Client - CI"]
-    branches: [ master ]
-    types:
-      - completed
-  # Re-run a release by hand, for example after fixing the publishing setup
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  test:
+    uses: ./.github/workflows/netlicensing-csharp-ci.yml
+
   publish-nuget:
-    # "completed" also fires for failed runs and for pull requests, so check both
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    needs: test
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: nuget
     permissions:
-      contents: read
+      contents: write
       id-token: write
     steps:
     - uses: actions/checkout@v7
-      with:
-        # The commit CI tested, not whatever master points to by now
-        ref: ${{ github.event.workflow_run.head_sha || github.sha }}
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: |
           8.0.x
           10.0.x
+    - name: Read the version
+      id: version
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        version=$(sed -n 's:.*<PackageVersion>\(.*\)</PackageVersion>.*:\1:p' NetLicensingClient/NetLicensingClient.csproj)
+        if ! grep -q "NETLICENSING_VERSION = \"$version\"" NetLicensingClient/Entities/Constants.cs; then
+          echo "Constants.NETLICENSING_VERSION is not $version, the PackageVersion"
+          exit 1
+        fi
+        if gh release view "$version" >/dev/null 2>&1; then
+          echo "Release $version exists already: bump the version"
+          exit 1
+        fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
     - name: Install dependencies
       run: dotnet restore ./NetLicensingClient/NetLicensingClient.csproj
     - name: Build
@@ -59,3 +74,8 @@ jobs:
         --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
         --source https://api.nuget.org/v3/index.json
         --skip-duplicate
+    - name: Create the release
+      env:
+        GH_TOKEN: ${{ github.token }}
+        VERSION: ${{ steps.version.outputs.version }}
+      run: gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes

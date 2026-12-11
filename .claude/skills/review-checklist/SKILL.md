@@ -42,15 +42,16 @@ not against memory or another client.
 - Some errors are HTML, not XML: the pricing table for a module with another licensing model answers 400 with an
   HTML page, so `errorId` is null. Do not document error ids that were not seen in a response.
 - Lists return at most 100 items; paging is in the filter (`page`, `items`).
-- Entity numbers allow only letters, digits and `@ + & $ : . - _` (the server also rejects `%`), so numbers need
-  no escaping in paths. Free text in a path (promo codes, report names) goes through `Utilities.pathSegment`.
+- Every value in a request path (entity numbers, promo codes, report names) goes through `Utilities.pathSegment`,
+  which escapes it and refuses empty, `.` and `..`. The server's character rules do not protect the client: an
+  unescaped `?`, `#` or `/` changes which resource is called.
 
 ## Release
 
 - Version lives in two places that must match: `PackageVersion` in `NetLicensingClient/NetLicensingClient.csproj`
   and `Constants.NETLICENSING_VERSION`.
-- A push to master publishes to NuGet when CI passes (`netlicensing-csharp-release.yml`, Trusted Publishing,
-  package owner `labs64.com`). Merging a version bump releases it.
+- The release is started by hand on master (`netlicensing-csharp-release.yml`, Trusted Publishing, package owner
+  `labs64.com`). It runs CI, publishes to NuGet and creates the GitHub release.
 - Release notes are GitHub releases, tagged with the plain version (`2.7.1`). There is no CHANGELOG.md.
 
 ## Recurring defects
