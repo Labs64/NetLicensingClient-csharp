@@ -85,6 +85,8 @@ namespace NetLicensingClient.Entities
             if (productNumber != null) dict[Constants.Product.PRODUCT_NUMBER] = productNumber;
             foreach (KeyValuePair<String, String> prop in licenseeProperties)
             {
+                // set by NetLicensing, not sent back
+                if (prop.Key == "inUse") continue;
                 dict[prop.Key] = prop.Value;
             }
             return dict;

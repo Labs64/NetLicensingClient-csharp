@@ -100,6 +100,59 @@ namespace NetLicensingClient.Entities
             return sb.ToString();
         }
 
+        /// <summary>
+        /// Name of the license.
+        /// </summary>
+        public String name
+        {
+            get { return PropertyValues.Text(licenseProperties, "name"); }
+            set { PropertyValues.Set(licenseProperties, "name", value); }
+        }
+
+        /// <summary>
+        /// Read-only, set by NetLicensing. Price copied from the license template.
+        /// </summary>
+        /// <exception cref="NetLicensingException">On reading, when the stored text does not parse.</exception>
+        public Decimal? price
+        {
+            get { return PropertyValues.Decimal(licenseProperties, "price"); }
+        }
+
+        /// <summary>
+        /// Read-only, set by NetLicensing. Currency of the price.
+        /// </summary>
+        public String currency
+        {
+            get { return PropertyValues.Text(licenseProperties, "currency"); }
+        }
+
+        /// <summary>
+        /// Whether the license is hidden from the end customer.
+        /// </summary>
+        /// <exception cref="NetLicensingException">On reading, when the stored text does not parse.</exception>
+        public Boolean? hidden
+        {
+            get { return PropertyValues.Boolean(licenseProperties, "hidden"); }
+            set { PropertyValues.Set(licenseProperties, "hidden", value); }
+        }
+
+        /// <summary>
+        /// Read-only, set by NetLicensing. Product module of the license template.
+        /// </summary>
+        public String productModuleNumber
+        {
+            get { return PropertyValues.Text(licenseProperties, "productModuleNumber"); }
+        }
+
+        /// <summary>
+        /// Read-only, set by NetLicensing. Whether the license is in use.
+        /// </summary>
+        /// <exception cref="NetLicensingException">On reading, when the stored text does not parse.</exception>
+        public Boolean? inUse
+        {
+            get { return PropertyValues.Boolean(licenseProperties, "inUse"); }
+        }
+
         internal new Dictionary<String, String> ToDictionary()
         {
             Dictionary<String, String> dict = base.ToDictionary();

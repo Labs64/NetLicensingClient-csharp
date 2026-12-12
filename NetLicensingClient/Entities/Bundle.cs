@@ -110,6 +110,8 @@ namespace NetLicensingClient.Entities
             if (licenseTemplateNumbers != null) dict[Constants.Bundle.LICENSE_TEMPLATE_NUMBERS] = String.Join(",", licenseTemplateNumbers);
             foreach (KeyValuePair<String, String> prop in bundleProperties)
             {
+                // set by NetLicensing, not sent back
+                if (prop.Key == "productNumber" || prop.Key == "staleLicenseTemplateNumbers") continue;
                 dict[prop.Key] = prop.Value;
             }
             return dict;

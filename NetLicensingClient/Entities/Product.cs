@@ -135,6 +135,8 @@ namespace NetLicensingClient.Entities
             if (name != null) dict[Constants.NAME] = name;
             foreach (KeyValuePair<String, String> prop in productProperties)
             {
+                // set by NetLicensing, not sent back
+                if (prop.Key == "inUse") continue;
                 dict[prop.Key] = prop.Value;
             }
 
