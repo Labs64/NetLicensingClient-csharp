@@ -12,6 +12,11 @@ namespace NetLicensingClient.Entities
     /// </summary>
     public class LicenseTemplate : BaseEntity
     {
+        private static readonly HashSet<String> readOnlyProperties = new HashSet<String>
+        {
+            "productModuleName",
+            "inUse"
+        };
         /// <summary>
         /// License template name. Not null. See NetLicensingAPI JavaDoc for details:
         /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/domain/entity/LicenseTemplate.html
@@ -184,6 +189,8 @@ namespace NetLicensingClient.Entities
             if (hideLicenses.HasValue) dict[Constants.LicenseTemplate.HIDE_LICENSES] = hideLicenses.ToString();
             foreach (KeyValuePair<String, String> prop in licenseTemplateProperties)
             {
+                // productModuleName and inUse are set by NetLicensing
+                if (readOnlyProperties.Contains(prop.Key)) continue;
                 dict[prop.Key] = prop.Value;
             }
             return dict;
