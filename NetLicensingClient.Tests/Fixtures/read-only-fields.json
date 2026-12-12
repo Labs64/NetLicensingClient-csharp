@@ -1,0 +1,17 @@
+{
+  "_comment": "Fields NetLicensing returns but a client must not send back ('readOnly'), and fields that look alike but must be sent ('sent'). 'required' only makes a response complete. The same file is used by every NetLicensing client: change them together.",
+  "Product": { "required": { "name": "N", "version": "1" }, "readOnly": { "inUse": "false" }, "sent": {} },
+  "ProductModule": { "required": { "name": "N", "licensingModel": "Rental", "productNumber": "P1" }, "readOnly": { "inUse": "false" }, "sent": {} },
+  "LicenseTemplate": { "required": { "name": "N", "licenseType": "FEATURE", "productModuleNumber": "M1" }, "readOnly": { "inUse": "false", "productModuleName": "Module" }, "sent": {} },
+  "Licensee": { "required": { "productNumber": "P1" }, "readOnly": { "inUse": "false" }, "sent": {} },
+  "License": { "required": { "name": "N", "licenseeNumber": "L1", "licenseTemplateNumber": "T1" }, "readOnly": { "inUse": "false", "price": "10.00", "currency": "EUR", "productModuleNumber": "M1" }, "sent": {} },
+  "Transaction": {
+    "required": { "status": "CLOSED", "source": "SHOP" }, "readOnly": { "inUse": "false", "datecreated": "2026-01-01T00:00:00Z", "dateclosed": "2026-01-02T00:00:00Z" },
+    "sent": { "paymentMethod": "PAYPAL" }
+  },
+  "Token": {
+    "required": { "tokenType": "SHOP" }, "readOnly": { "shopURL": "https://shop.example.com", "vendorNumber": "V1", "oAuth": "x", "customerPortalURL": "https://portal.example.com" },
+    "sent": {}
+  },
+  "Bundle": { "required": { "name": "N" }, "readOnly": { "productNumber": "P1", "staleLicenseTemplateNumbers": "OLD" }, "sent": {} }
+}

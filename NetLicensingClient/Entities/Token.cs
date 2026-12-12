@@ -78,6 +78,58 @@ namespace NetLicensingClient.Entities
             return sb.ToString();
         }
 
+        /// <summary>
+        /// Expiration time.
+        /// </summary>
+        /// <exception cref="NetLicensingException">On reading, when the stored text does not parse.</exception>
+        public DateTimeOffset? expirationTime
+        {
+            get { return PropertyValues.Date(tokenProperties, "expirationTime"); }
+            set { PropertyValues.Set(tokenProperties, "expirationTime", value); }
+        }
+
+        /// <summary>
+        /// Target licensee of a SHOP or ACTION token.
+        /// </summary>
+        public String licenseeNumber
+        {
+            get { return PropertyValues.Text(tokenProperties, "licenseeNumber"); }
+            set { PropertyValues.Set(tokenProperties, "licenseeNumber", value); }
+        }
+
+        /// <summary>
+        /// Role of an APIKEY token.
+        /// </summary>
+        public String apiKeyRole
+        {
+            get { return PropertyValues.Text(tokenProperties, "apiKeyRole"); }
+            set { PropertyValues.Set(tokenProperties, "apiKeyRole", value); }
+        }
+
+        /// <summary>
+        /// Read-only, set by NetLicensing. Vendor of the token.
+        /// </summary>
+        public String vendorNumber
+        {
+            get { return PropertyValues.Text(tokenProperties, "vendorNumber"); }
+        }
+
+        /// <summary>
+        /// Read-only, set by NetLicensing. Checkout link of a SHOP token.
+        /// </summary>
+        public String shopURL
+        {
+            get { return PropertyValues.Text(tokenProperties, "shopURL"); }
+        }
+
+        /// <summary>
+        /// Read-only, set by NetLicensing. Customer portal link of an ACTION token.
+        /// </summary>
+        public String customerPortalURL
+        {
+            get { return PropertyValues.Text(tokenProperties, "customerPortalURL"); }
+        }
+
         internal new Dictionary<String, String> ToDictionary()
         {
             Dictionary<String, String> dict = base.ToDictionary();

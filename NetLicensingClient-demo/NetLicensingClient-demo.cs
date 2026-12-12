@@ -37,13 +37,46 @@ namespace NetLicensingClient
             throw new Exception("The validation should have been refused: " + what);
         }
 
+        // A 403 without a NetLicensing message is taken to come from the gateway in front of NetLicensing, which
+        // throttles frequent writes to the shared demo account. The assumption, not verified, is that the gateway
+        // rejects such a request before NetLicensing handles it, so that repeating it duplicates nothing.
+        // A permission error carries a message and is not retried. The waits add up to eleven and a half minutes.
+        private static T RetryThrottled<T>(Func<T> call)
+        {
+            int[] waits = { 30, 60, 120, 240, 240 };
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    return call();
+                }
+                catch (NetLicensingException e) when (e.statusCode == 403 && e.errorId == null && attempt < waits.Length)
+                {
+                    Console.WriteLine("Throttled by the gateway, retrying in {0} s", waits[attempt]);
+                    System.Threading.Thread.Sleep(TimeSpan.FromSeconds(waits[attempt]));
+                }
+            }
+        }
+
+        private static void RetryThrottled(Action call)
+        {
+            RetryThrottled(() => { call(); return true; });
+        }
+
+        // your own vendor account from the environment, or the public demo account
+        private static string Setting(string name, string fallback)
+        {
+            string value = Environment.GetEnvironmentVariable(name);
+            return string.IsNullOrEmpty(value) ? fallback : value;
+        }
+
         private static int run(ref bool cleanedUp)
         {
             Context context = new Context();
-            context.baseUrl = "https://go.netlicensing.io/core/v2/rest";
+            context.baseUrl = Setting("NETLICENSING_BASE_URL", "https://go.netlicensing.io/core/v2/rest");
 
-            context.username = "demo";
-            context.password = "demo";
+            context.username = Setting("NETLICENSING_USERNAME", "demo");
+            context.password = Setting("NETLICENSING_PASSWORD", "demo");
             context.securityMode = SecurityMode.BASIC_AUTHENTICATION;
 
 			String randomNumber = randomString(8);
@@ -67,10 +100,10 @@ namespace NetLicensingClient
 
                 #region ****************** Lists
 
-                List<String> licenseTypes = UtilityService.listLicenseTypes(context);
+                List<String> licenseTypes = RetryThrottled(() => UtilityService.listLicenseTypes(context));
                 ConsoleWriter.WriteList("License Types:", licenseTypes);
 
-                List<String> licensingModels = UtilityService.listLicensingModels(context);
+                List<String> licensingModels = RetryThrottled(() => UtilityService.listLicensingModels(context));
                 ConsoleWriter.WriteList("Licensing Models:", licensingModels);
 
                 #endregion
@@ -80,30 +113,30 @@ namespace NetLicensingClient
                 Product newProduct = new Product();
                 newProduct.number = demoProductNumber;
                 newProduct.name = "Demo product";
-                Product product = ProductService.create(context, newProduct);
+                Product product = RetryThrottled(() => ProductService.create(context, newProduct));
                 ConsoleWriter.WriteEntity("Added product:", product);
 
-                product = ProductService.get(context, demoProductNumber);
+                product = RetryThrottled(() => ProductService.get(context, demoProductNumber));
                 ConsoleWriter.WriteEntity("Got product:", product);
 
-                List<Product> products = ProductService.list(context, null);
+                List<Product> products = RetryThrottled(() => ProductService.list(context, null));
                 ConsoleWriter.WriteList("Got the following products:", products);
 
                 Product updateProduct = new Product();
                 updateProduct.productProperties.Add("Updated property name", "Updated value");
-                product = ProductService.update(context, demoProductNumber, updateProduct);
+                product = RetryThrottled(() => ProductService.update(context, demoProductNumber, updateProduct));
                 ConsoleWriter.WriteEntity("Updated product:", product);
 
-                ProductService.delete(context, demoProductNumber, true);
+                RetryThrottled(() => ProductService.delete(context, demoProductNumber, true));
                 ConsoleWriter.WriteMsg("Deleted Product!");
 
-                products = ProductService.list(context, null);
+                products = RetryThrottled(() => ProductService.list(context, null));
                 ConsoleWriter.WriteList("Got the following Products:", products);
 
-                product = ProductService.create(context, newProduct);
+                product = RetryThrottled(() => ProductService.create(context, newProduct));
                 ConsoleWriter.WriteEntity("Added product again:", product);
 
-                products = ProductService.list(context, null);
+                products = RetryThrottled(() => ProductService.list(context, null));
                 ConsoleWriter.WriteList("Got the following Products:", products);
 
                 #endregion
@@ -114,30 +147,30 @@ namespace NetLicensingClient
                 newProductModule.number = demoProductModuleNumber;
                 newProductModule.name = "Demo product module";
                 newProductModule.licensingModel = demoLicensingModel;
-                ProductModule productModule = ProductModuleService.create(context, demoProductNumber, newProductModule);
+                ProductModule productModule = RetryThrottled(() => ProductModuleService.create(context, demoProductNumber, newProductModule));
                 ConsoleWriter.WriteEntity("Added product module:", productModule);
 
-                productModule = ProductModuleService.get(context, demoProductModuleNumber);
+                productModule = RetryThrottled(() => ProductModuleService.get(context, demoProductModuleNumber));
                 ConsoleWriter.WriteEntity("Got product module:", productModule);
 
-                List<ProductModule> productModules = ProductModuleService.list(context, null);
+                List<ProductModule> productModules = RetryThrottled(() => ProductModuleService.list(context, null));
                 ConsoleWriter.WriteList("Got the following ProductModules:", productModules);
 
                 ProductModule updateProductModule = new ProductModule();
                 updateProductModule.productModuleProperties.Add("Updated property name", "Updated property value");
-                productModule = ProductModuleService.update(context, demoProductModuleNumber, updateProductModule);
+                productModule = RetryThrottled(() => ProductModuleService.update(context, demoProductModuleNumber, updateProductModule));
                 ConsoleWriter.WriteEntity("Updated product module:", productModule);
 
-                ProductModuleService.delete(context, demoProductModuleNumber, true);
+                RetryThrottled(() => ProductModuleService.delete(context, demoProductModuleNumber, true));
                 ConsoleWriter.WriteMsg("Deleted ProductModule!");
 
-                productModules = ProductModuleService.list(context, null);
+                productModules = RetryThrottled(() => ProductModuleService.list(context, null));
                 ConsoleWriter.WriteList("Got the following ProductModules:", productModules);
 
-                productModule = ProductModuleService.create(context, demoProductNumber, newProductModule);
+                productModule = RetryThrottled(() => ProductModuleService.create(context, demoProductNumber, newProductModule));
                 ConsoleWriter.WriteEntity("Added product module again:", productModule);
 
-                productModules = ProductModuleService.list(context, null);
+                productModules = RetryThrottled(() => ProductModuleService.list(context, null));
                 ConsoleWriter.WriteList("Got the following ProductModules:", productModules);
 
                 #endregion
@@ -153,32 +186,32 @@ namespace NetLicensingClient
                 newLicenseTemplate.automatic = demoLicenseTemplate1_Automatic;
                 newLicenseTemplate.hidden = demoLicenseTemplate1_Hidden;
                 ConsoleWriter.WriteEntity("Adding license template:", newLicenseTemplate);
-                LicenseTemplate licenseTemplate = LicenseTemplateService.create(context, demoProductModuleNumber, newLicenseTemplate);
+                LicenseTemplate licenseTemplate = RetryThrottled(() => LicenseTemplateService.create(context, demoProductModuleNumber, newLicenseTemplate));
                 ConsoleWriter.WriteEntity("Added license template:", licenseTemplate);
 
-                licenseTemplate = LicenseTemplateService.get(context, demoLicenseTemplate1_Number);
+                licenseTemplate = RetryThrottled(() => LicenseTemplateService.get(context, demoLicenseTemplate1_Number));
                 ConsoleWriter.WriteEntity("Got licenseTemplate:", licenseTemplate);
 
-                List<LicenseTemplate> licenseTemplates = LicenseTemplateService.list(context, null);
+                List<LicenseTemplate> licenseTemplates = RetryThrottled(() => LicenseTemplateService.list(context, null));
                 ConsoleWriter.WriteList("Got the following license templates:", licenseTemplates);
 
                 LicenseTemplate updateLicenseTemplate = new LicenseTemplate();
                 updateLicenseTemplate.active = true;
                 updateLicenseTemplate.automatic = demoLicenseTemplate1_Automatic; // workaround: at the moment not specified booleans treated as "false"
                 updateLicenseTemplate.hidden = demoLicenseTemplate1_Hidden; // workaround: at the moment not specified booleans treated as "false"
-                licenseTemplate = LicenseTemplateService.update(context, demoLicenseTemplate1_Number, updateLicenseTemplate);
+                licenseTemplate = RetryThrottled(() => LicenseTemplateService.update(context, demoLicenseTemplate1_Number, updateLicenseTemplate));
                 ConsoleWriter.WriteEntity("Updated license template:", licenseTemplate);
 
-                LicenseTemplateService.delete(context, demoLicenseTemplate1_Number, true);
+                RetryThrottled(() => LicenseTemplateService.delete(context, demoLicenseTemplate1_Number, true));
                 ConsoleWriter.WriteMsg("Deleted LicenseTemplate!");
 
-                licenseTemplates = LicenseTemplateService.list(context, null);
+                licenseTemplates = RetryThrottled(() => LicenseTemplateService.list(context, null));
                 ConsoleWriter.WriteList("Got the following license templates:", licenseTemplates);
 
-                licenseTemplate = LicenseTemplateService.create(context, demoProductModuleNumber, newLicenseTemplate);
+                licenseTemplate = RetryThrottled(() => LicenseTemplateService.create(context, demoProductModuleNumber, newLicenseTemplate));
                 ConsoleWriter.WriteEntity("Added license template again:", licenseTemplate);
 
-                licenseTemplates = LicenseTemplateService.list(context, null);
+                licenseTemplates = RetryThrottled(() => LicenseTemplateService.list(context, null));
                 ConsoleWriter.WriteList("Got the following license templates:", licenseTemplates);
 
 
@@ -188,30 +221,30 @@ namespace NetLicensingClient
 
                 Licensee newLicensee = new Licensee();
                 newLicensee.number = demoLicenseeNumber;
-                Licensee licensee = LicenseeService.create(context, demoProductNumber, newLicensee);
+                Licensee licensee = RetryThrottled(() => LicenseeService.create(context, demoProductNumber, newLicensee));
                 ConsoleWriter.WriteEntity("Added licensee:", licensee);
 
-                List<Licensee> licensees = LicenseeService.list(context, null);
+                List<Licensee> licensees = RetryThrottled(() => LicenseeService.list(context, null));
                 ConsoleWriter.WriteList("Got the following licensees:", licensees);
 
-                LicenseeService.delete(context, demoLicenseeNumber, true);
+                RetryThrottled(() => LicenseeService.delete(context, demoLicenseeNumber, true));
                 ConsoleWriter.WriteMsg("Deleted licensee!");
 
-                licensees = LicenseeService.list(context, null);
+                licensees = RetryThrottled(() => LicenseeService.list(context, null));
                 ConsoleWriter.WriteList("Got the following licensees after delete:", licensees);
 
-                licensee = LicenseeService.create(context, demoProductNumber, newLicensee);
+                licensee = RetryThrottled(() => LicenseeService.create(context, demoProductNumber, newLicensee));
                 ConsoleWriter.WriteEntity("Added licensee again:", licensee);
 
-                licensee = LicenseeService.get(context, demoLicenseeNumber);
+                licensee = RetryThrottled(() => LicenseeService.get(context, demoLicenseeNumber));
                 ConsoleWriter.WriteEntity("Got licensee:", licensee);
 
                 Licensee updateLicensee = new Licensee();
                 updateLicensee.licenseeProperties.Add("Updated property name", "Updated value");
-                licensee = LicenseeService.update(context, demoLicenseeNumber, updateLicensee);
+                licensee = RetryThrottled(() => LicenseeService.update(context, demoLicenseeNumber, updateLicensee));
                 ConsoleWriter.WriteEntity("Updated licensee:", licensee);
 
-                licensees = LicenseeService.list(context, null);
+                licensees = RetryThrottled(() => LicenseeService.list(context, null));
                 ConsoleWriter.WriteList("Got the following licensees:", licensees);
 
                 #endregion
@@ -220,34 +253,34 @@ namespace NetLicensingClient
 
                 License newLicense = new License();
                 newLicense.number = demoLicenseNumber;
-                License license = LicenseService.create(context, demoLicenseeNumber, demoLicenseTemplate1_Number, null, newLicense);
+                License license = RetryThrottled(() => LicenseService.create(context, demoLicenseeNumber, demoLicenseTemplate1_Number, null, newLicense));
                 ConsoleWriter.WriteEntity("Added license:", license);
 
-                List<License> licenses = LicenseService.list(context, null);
+                List<License> licenses = RetryThrottled(() => LicenseService.list(context, null));
                 ConsoleWriter.WriteList("Got the following licenses:", licenses);
 
-                LicenseService.delete(context, demoLicenseNumber);
+                RetryThrottled(() => LicenseService.delete(context, demoLicenseNumber));
                 Console.WriteLine("Deleted license");
 
-                licenses = LicenseService.list(context, null);
+                licenses = RetryThrottled(() => LicenseService.list(context, null));
                 ConsoleWriter.WriteList("Got the following licenses:", licenses);
 
-                license = LicenseService.create(context, demoLicenseeNumber, demoLicenseTemplate1_Number, null, newLicense);
+                license = RetryThrottled(() => LicenseService.create(context, demoLicenseeNumber, demoLicenseTemplate1_Number, null, newLicense));
                 ConsoleWriter.WriteEntity("Added license again:", license);
 
-                license = LicenseService.get(context, demoLicenseNumber);
+                license = RetryThrottled(() => LicenseService.get(context, demoLicenseNumber));
                 ConsoleWriter.WriteEntity("Got license:", license);
 
                 License updateLicense = new License();
                 updateLicense.licenseProperties.Add("Updated property name", "Updated value");
-                license = LicenseService.update(context, demoLicenseNumber, null, updateLicense);
+                license = RetryThrottled(() => LicenseService.update(context, demoLicenseNumber, null, updateLicense));
                 ConsoleWriter.WriteEntity("Updated license:", license);
 
                 #endregion
 
                 #region ****************** PaymentMethod
 
-                List<PaymentMethod> paymentMethods = PaymentMethodService.list(context);
+                List<PaymentMethod> paymentMethods = RetryThrottled(() => PaymentMethodService.list(context));
                 ConsoleWriter.WriteList("Got the following payment methods:", paymentMethods);
 
                 #endregion
@@ -272,7 +305,7 @@ namespace NetLicensingClient
                 Token newToken = new Token();
                 newToken.tokenType = Constants.Token.TYPE_APIKEY;
                 newToken.tokenProperties.Add(Constants.Token.TOKEN_PROP_PRIVATE_KEY, privateKey);
-                Token apiKey = TokenService.create(context, newToken);
+                Token apiKey = RetryThrottled(() => TokenService.create(context, newToken));
                 ConsoleWriter.WriteEntity("Created APIKey:", apiKey);
                 context.apiKey = apiKey.number;
 
@@ -280,18 +313,18 @@ namespace NetLicensingClient
                 newShopToken.tokenType = Constants.Token.TYPE_SHOP;
                 newShopToken.tokenProperties.Add(Constants.Licensee.LICENSEE_NUMBER, demoLicenseeNumber);
                 context.securityMode = SecurityMode.APIKEY_IDENTIFICATION;
-                Token shopToken = TokenService.create(context, newShopToken);
+                Token shopToken = RetryThrottled(() => TokenService.create(context, newShopToken));
                 context.securityMode = SecurityMode.BASIC_AUTHENTICATION;
                 ConsoleWriter.WriteEntity("Got the following shop token:", shopToken);
 
                 String filter = Constants.Token.TOKEN_TYPE + "=" + Constants.Token.TYPE_SHOP;
-                List<Token> tokens = TokenService.list(context, filter);
+                List<Token> tokens = RetryThrottled(() => TokenService.list(context, filter));
                 ConsoleWriter.WriteList("Got the following shop tokens:", tokens);
 
-                TokenService.delete(context, shopToken.number);
+                RetryThrottled(() => TokenService.delete(context, shopToken.number));
                 ConsoleWriter.WriteMsg("Deactivated shop token!");
 
-                tokens = TokenService.list(context, filter);
+                tokens = RetryThrottled(() => TokenService.list(context, filter));
                 ConsoleWriter.WriteList("Got the following shop tokens after deactivate:", tokens);
 
                 #endregion
@@ -307,23 +340,23 @@ namespace NetLicensingClient
                 
                 // Validate using Basic Auth
                 context.securityMode = SecurityMode.BASIC_AUTHENTICATION;
-                validationResult = LicenseeService.validate(context, demoLicenseeNumber, validationParameters);
+                validationResult = RetryThrottled(() => LicenseeService.validate(context, demoLicenseeNumber, validationParameters));
                 ConsoleWriter.WriteEntity("Validation result (Basic Auth):", validationResult);
 
                 // Validate using APIKey
                 context.securityMode = SecurityMode.APIKEY_IDENTIFICATION;
-                validationResult = LicenseeService.validate(context, demoLicenseeNumber, validationParameters);
+                validationResult = RetryThrottled(() => LicenseeService.validate(context, demoLicenseeNumber, validationParameters));
                 ConsoleWriter.WriteEntity("Validation result (APIKey):", validationResult);
 
                 // Validate using APIKey signed
                 context.publicKey = publicKey;
-                validationResult = LicenseeService.validate(context, demoLicenseeNumber, validationParameters);
+                validationResult = RetryThrottled(() => LicenseeService.validate(context, demoLicenseeNumber, validationParameters));
                 ConsoleWriter.WriteEntity("Validation result (APIKey / signed):", validationResult);
 
                 // A signature that does not match the public key must be refused
                 context.publicKey = publicKeyWrong;
                 expectRefused("APIKey / wrongly signed",
-                    () => LicenseeService.validate(context, demoLicenseeNumber, validationParameters));
+                    () => RetryThrottled(() => LicenseeService.validate(context, demoLicenseeNumber, validationParameters)));
 
                 // Reset context for futher use
                 context.securityMode = SecurityMode.BASIC_AUTHENTICATION;
@@ -335,7 +368,7 @@ namespace NetLicensingClient
                 // Fetch a signed validation file while online ...
                 context.securityMode = SecurityMode.APIKEY_IDENTIFICATION;
                 validationParameters.setForOfflineUse(true);
-                string validationFile = ValidationService.retrieveValidationFile(context, demoLicenseeNumber, validationParameters);
+                string validationFile = RetryThrottled(() => ValidationService.retrieveValidationFile(context, demoLicenseeNumber, validationParameters));
                 validationParameters.setForOfflineUse(false);
                 context.securityMode = SecurityMode.BASIC_AUTHENTICATION;
 
@@ -345,14 +378,14 @@ namespace NetLicensingClient
 
                 Console.WriteLine("Offline validation file: {0}", validationFile);
 
-                ValidationResult validationOfflineResult = ValidationService.validateOffline(offlineContext, validationFile);
+                ValidationResult validationOfflineResult = RetryThrottled(() => ValidationService.validateOffline(offlineContext, validationFile));
                 Console.WriteLine("Offline validation result licensee number: {0}", validationOfflineResult.getLicenseeNumber());
                 ConsoleWriter.WriteEntity("Offline validation result (Basic Auth):", validationOfflineResult);
 
                 offlineContext.publicKey = publicKeyWrong;
 
                 expectRefused("offline / wrongly signed",
-                    () => ValidationService.validateOffline(offlineContext, validationFile));
+                    () => RetryThrottled(() => ValidationService.validateOffline(offlineContext, validationFile)));
 
                 #endregion
 
@@ -361,44 +394,44 @@ namespace NetLicensingClient
                 Licensee transferLicensee = new Licensee();
                 transferLicensee.number = "TR" + demoLicenseeNumber;
                 transferLicensee.licenseeProperties.Add(Constants.Licensee.PROP_MARKED_FOR_TRANSFER, Boolean.TrueString.ToLower());
-                transferLicensee = LicenseeService.create(context, demoProductNumber, transferLicensee);
+                transferLicensee = RetryThrottled(() => LicenseeService.create(context, demoProductNumber, transferLicensee));
                 ConsoleWriter.WriteEntity("Added transfer licensee:", transferLicensee);
 
                 License transferLicense = new License();
                 transferLicense.number = "LTR" + demoLicenseNumber;
-                License newTransferLicense = LicenseService.create(context, transferLicensee.number, demoLicenseTemplate1_Number, null, transferLicense);
+                License newTransferLicense = RetryThrottled(() => LicenseService.create(context, transferLicensee.number, demoLicenseTemplate1_Number, null, transferLicense));
                 ConsoleWriter.WriteEntity("Added license for transfer:", newTransferLicense);
 
-                LicenseeService.transfer(context, licensee.number, transferLicensee.number);
+                RetryThrottled(() => LicenseeService.transfer(context, licensee.number, transferLicensee.number));
 
-                licenses = LicenseService.list(context, Constants.Licensee.LICENSEE_NUMBER + "=" + licensee.number);
+                licenses = RetryThrottled(() => LicenseService.list(context, Constants.Licensee.LICENSEE_NUMBER + "=" + licensee.number));
                 ConsoleWriter.WriteList("Got the following licenses after transfer:", licenses);
 
                 Licensee transferLicenseeWithApiKey = new Licensee();
                 transferLicenseeWithApiKey.number = "Key" + demoLicenseeNumber;
                 transferLicenseeWithApiKey.licenseeProperties.Add(Constants.Licensee.PROP_MARKED_FOR_TRANSFER, Boolean.TrueString.ToLower());
-                transferLicenseeWithApiKey = LicenseeService.create(context, demoProductNumber, transferLicenseeWithApiKey);
+                transferLicenseeWithApiKey = RetryThrottled(() => LicenseeService.create(context, demoProductNumber, transferLicenseeWithApiKey));
 
                 License transferLicenseWithApiKey = new License();
                 transferLicenseWithApiKey.number = "Key" + demoLicenseNumber;
-                LicenseService.create(context, transferLicenseeWithApiKey.number, demoLicenseTemplate1_Number, null,
-                        transferLicenseWithApiKey);
+                RetryThrottled(() => LicenseService.create(context, transferLicenseeWithApiKey.number, demoLicenseTemplate1_Number, null,
+                        transferLicenseWithApiKey));
 
                 context.securityMode = SecurityMode.APIKEY_IDENTIFICATION;
-                LicenseeService.transfer(context, licensee.number, transferLicenseeWithApiKey.number);
+                RetryThrottled(() => LicenseeService.transfer(context, licensee.number, transferLicenseeWithApiKey.number));
                 context.securityMode = SecurityMode.BASIC_AUTHENTICATION;
 
-                licenses = LicenseService.list(context, Constants.Licensee.LICENSEE_NUMBER + "=" + licensee.number);
+                licenses = RetryThrottled(() => LicenseService.list(context, Constants.Licensee.LICENSEE_NUMBER + "=" + licensee.number));
                 ConsoleWriter.WriteList("Got the following licenses after transfer:", licenses);
 
                 #endregion
 
                 #region ****************** Transactions
 
-                List<Transaction> transactions = TransactionService.list(context, Constants.Transaction.SOURCE_SHOP_ONLY + "=" + Boolean.TrueString.ToLower());
+                List<Transaction> transactions = RetryThrottled(() => TransactionService.list(context, Constants.Transaction.SOURCE_SHOP_ONLY + "=" + Boolean.TrueString.ToLower()));
                 ConsoleWriter.WriteList("Got the following transactions shop only:", transactions);
 
-                transactions = TransactionService.list(context, null);
+                transactions = RetryThrottled(() => TransactionService.list(context, null));
                 ConsoleWriter.WriteList("Got the following transactions after transfer:", transactions);
 
                 #endregion
@@ -427,10 +460,10 @@ namespace NetLicensingClient
                     // Deactivate APIKey in case this was used (exists)
                     if (!String.IsNullOrEmpty(context.apiKey))
                     {
-                        TokenService.delete(context, context.apiKey);
+                        RetryThrottled(() => TokenService.delete(context, context.apiKey));
                     }
                     // Delete test product with all its related items
-                    ProductService.delete(context, demoProductNumber, true);
+                    RetryThrottled(() => ProductService.delete(context, demoProductNumber, true));
                 }
                 catch (NetLicensingException e)
                 {

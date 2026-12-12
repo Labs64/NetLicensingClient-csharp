@@ -13,7 +13,8 @@ namespace NetLicensingClient.Entities
         private static readonly HashSet<String> readOnlyProperties = new HashSet<String>
         {
             Constants.Transaction.DATE_CREATED,
-            Constants.Transaction.DATE_CLOSED
+            Constants.Transaction.DATE_CLOSED,
+            "inUse"
         };
         /// <summary>
         /// Custom properties of the transaction. See NetLicensingAPI JavaDoc for details:
@@ -64,6 +65,89 @@ namespace NetLicensingClient.Entities
             }
             sb.Append("]");
             return sb.ToString();
+        }
+
+        /// <summary>
+        /// PENDING or CLOSED.
+        /// </summary>
+        public String status
+        {
+            get { return PropertyValues.Text(transactionProperties, "status"); }
+            set { PropertyValues.Set(transactionProperties, "status", value); }
+        }
+
+        /// <summary>
+        /// Source of the transaction.
+        /// </summary>
+        public String source
+        {
+            get { return PropertyValues.Text(transactionProperties, "source"); }
+            set { PropertyValues.Set(transactionProperties, "source", value); }
+        }
+
+        /// <summary>
+        /// Grand total.
+        /// </summary>
+        /// <exception cref="NetLicensingException">On reading, when the stored text does not parse.</exception>
+        public Decimal? grandTotal
+        {
+            get { return PropertyValues.Decimal(transactionProperties, "grandTotal"); }
+            set { PropertyValues.Set(transactionProperties, "grandTotal", value); }
+        }
+
+        /// <summary>
+        /// Discount.
+        /// </summary>
+        /// <exception cref="NetLicensingException">On reading, when the stored text does not parse.</exception>
+        public Decimal? discount
+        {
+            get { return PropertyValues.Decimal(transactionProperties, "discount"); }
+            set { PropertyValues.Set(transactionProperties, "discount", value); }
+        }
+
+        /// <summary>
+        /// Currency of the amounts.
+        /// </summary>
+        public String currency
+        {
+            get { return PropertyValues.Text(transactionProperties, "currency"); }
+            set { PropertyValues.Set(transactionProperties, "currency", value); }
+        }
+
+        /// <summary>
+        /// Payment method, stored with the transaction.
+        /// </summary>
+        public String paymentMethod
+        {
+            get { return PropertyValues.Text(transactionProperties, "paymentMethod"); }
+            set { PropertyValues.Set(transactionProperties, "paymentMethod", value); }
+        }
+
+        /// <summary>
+        /// Read-only, set by NetLicensing. Creation time.
+        /// </summary>
+        /// <exception cref="NetLicensingException">On reading, when the stored text does not parse.</exception>
+        public DateTimeOffset? dateCreated
+        {
+            get { return PropertyValues.Date(transactionProperties, "datecreated"); }
+        }
+
+        /// <summary>
+        /// Read-only, set by NetLicensing. Closing time.
+        /// </summary>
+        /// <exception cref="NetLicensingException">On reading, when the stored text does not parse.</exception>
+        public DateTimeOffset? dateClosed
+        {
+            get { return PropertyValues.Date(transactionProperties, "dateclosed"); }
+        }
+
+        /// <summary>
+        /// Read-only, set by NetLicensing. Whether licenses refer to the transaction.
+        /// </summary>
+        /// <exception cref="NetLicensingException">On reading, when the stored text does not parse.</exception>
+        public Boolean? inUse
+        {
+            get { return PropertyValues.Boolean(transactionProperties, "inUse"); }
         }
 
         internal new Dictionary<String, String> ToDictionary()

@@ -74,7 +74,7 @@ namespace NetLicensingClient.RestController
         public static Decimal CheckedParseDecimal(String source, String propertyName)
         {
             Decimal val;
-            if (Decimal.TryParse(source, NumberStyles.AllowDecimalPoint, NetLicensingNumberFormat, out val))
+            if (Decimal.TryParse(source, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, NetLicensingNumberFormat, out val))
             {
                 return val;
             }
