@@ -166,7 +166,19 @@ public sealed class EntityTests : IDisposable
                 ("datecreated", "2026-01-01T00:00:00Z"), ("dateclosed", "2026-01-02T00:00:00Z"), ("paymentMethod", "PAYPAL")),
             c => TransactionService.get(c, "TR1"));
         TransactionService.update(server.Context(), "TR1", transaction);
-        Assert.Equal("number=TR1&status=CLOSED", server.Last.Body);
+        Assert.Equal("number=TR1&status=CLOSED&paymentMethod=PAYPAL", server.Last.Body);
+    }
+
+    [Fact]
+    public void Payment_method_is_sent_when_a_transaction_is_created()
+    {
+        server.Response = FakeServer.Xml(FakeServer.Item("Transaction", ("number", "TR1"), ("status", "PENDING")));
+        var transaction = new Transaction();
+        transaction.transactionProperties["paymentMethod"] = "PAYPAL";
+
+        TransactionService.create(server.Context(), transaction);
+
+        Assert.Equal("paymentMethod=PAYPAL", server.Last.Body);
     }
 
     [Fact]
