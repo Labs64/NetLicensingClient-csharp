@@ -11,6 +11,14 @@ namespace NetLicensingClient.Entities
     /// </summary>
     public class License : BaseEntity
     {
+        private static readonly HashSet<String> readOnlyProperties = new HashSet<String>
+        {
+            Constants.PRICE,
+            Constants.CURRENCY,
+            Constants.ProductModule.PRODUCT_MODULE_NUMBER,
+            "inUse"
+        };
+
         /// <summary>
         /// Licensee number of the license owner. See NetLicensingAPI JavaDoc for details:
         /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/domain/entity/License.html
@@ -99,6 +107,9 @@ namespace NetLicensingClient.Entities
             if (licenseTemplateNumber != null) dict[Constants.LicenseTemplate.LICENSE_TEMPLATE_NUMBER] = licenseTemplateNumber;
             foreach (KeyValuePair<String, String> prop in licenseProperties)
             {
+                // price, currency and productModuleNumber come from the license template, inUse from NetLicensing.
+                // Sending productModuleNumber back on update makes NetLicensing return it twice.
+                if (readOnlyProperties.Contains(prop.Key)) continue;
                 dict[prop.Key] = prop.Value;
             }
             return dict;

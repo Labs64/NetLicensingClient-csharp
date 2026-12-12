@@ -10,6 +10,12 @@ namespace NetLicensingClient.Entities
     /// </summary>
     public class Transaction : BaseEntity
     {
+        private static readonly HashSet<String> readOnlyProperties = new HashSet<String>
+        {
+            Constants.Transaction.DATE_CREATED,
+            Constants.Transaction.DATE_CLOSED,
+            "paymentMethod"
+        };
         /// <summary>
         /// Custom properties of the transaction. See NetLicensingAPI JavaDoc for details:
         /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/domain/entity/Transaction.html
@@ -66,6 +72,8 @@ namespace NetLicensingClient.Entities
             Dictionary<String, String> dict = base.ToDictionary();
             foreach (KeyValuePair<String, String> prop in transactionProperties)
             {
+                // Created and closed dates and the payment method are set by NetLicensing
+                if (readOnlyProperties.Contains(prop.Key)) continue;
                 dict[prop.Key] = prop.Value;
             }
             return dict;

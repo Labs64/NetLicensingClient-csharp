@@ -11,6 +11,13 @@ namespace NetLicensingClient.Entities
     /// </summary>
     public class Token : BaseEntity
     {
+        private static readonly HashSet<String> readOnlyProperties = new HashSet<String>
+        {
+            Constants.Token.TOKEN_PROP_SHOP_URL,
+            Constants.Token.TOKEN_PROP_VENDORNUMBER,
+            "oAuth",
+            Constants.Token.TOKEN_PROP_CUSTOMER_PORTAL_URL
+        };
         /// <summary>
         /// Type of the token. See NetLicensingAPI JavaDoc for details:
         /// https://go.netlicensing.io/javadoc/v2/com/labs64/netlicensing/domain/entity/Token.html
@@ -77,6 +84,8 @@ namespace NetLicensingClient.Entities
             dict.Add(Constants.Token.TOKEN_TYPE, (tokenType == null) ? Constants.Token.TYPE_DEFAULT : tokenType);
             foreach (KeyValuePair<String, String> prop in tokenProperties)
             {
+                // The shop URL, vendor, OAuth data and the customer portal URL are set by NetLicensing
+                if (readOnlyProperties.Contains(prop.Key)) continue;
                 dict[prop.Key] = prop.Value;
             }
             return dict;

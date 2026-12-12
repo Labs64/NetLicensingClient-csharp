@@ -148,6 +148,28 @@ public sealed class EntityTests : IDisposable
     }
 
     [Fact]
+    public void Response_only_fields_are_not_sent_back_on_update()
+    {
+        var license = Get(FakeServer.Item("License", ("number", "LC1"), ("licenseeNumber", "L1"), ("licenseTemplateNumber", "T1"),
+                ("price", "10.00"), ("currency", "EUR"), ("productModuleNumber", "M1"), ("inUse", "false")),
+            c => LicenseService.get(c, "LC1"));
+        LicenseService.update(server.Context(), "LC1", null, license);
+        Assert.Equal("number=LC1&licenseeNumber=L1&licenseTemplateNumber=T1", server.Last.Body);
+
+        var template = Get(FakeServer.Item("LicenseTemplate", ("number", "T1"), ("name", "Year"),
+                ("productModuleName", "Module"), ("inUse", "false")),
+            c => LicenseTemplateService.get(c, "T1"));
+        LicenseTemplateService.update(server.Context(), "T1", template);
+        Assert.Equal("number=T1&name=Year", server.Last.Body);
+
+        var transaction = Get(FakeServer.Item("Transaction", ("number", "TR1"), ("status", "CLOSED"),
+                ("datecreated", "2026-01-01T00:00:00Z"), ("dateclosed", "2026-01-02T00:00:00Z"), ("paymentMethod", "PAYPAL")),
+            c => TransactionService.get(c, "TR1"));
+        TransactionService.update(server.Context(), "TR1", transaction);
+        Assert.Equal("number=TR1&status=CLOSED", server.Last.Body);
+    }
+
+    [Fact]
     public void Unexpected_item_type_is_rejected()
     {
         server.Response = FakeServer.Xml(FakeServer.Item("Product", ("number", "P1")));
