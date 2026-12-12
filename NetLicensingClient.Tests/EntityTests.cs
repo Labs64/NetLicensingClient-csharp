@@ -182,6 +182,19 @@ public sealed class EntityTests : IDisposable
     }
 
     [Fact]
+    public void Token_response_only_properties_are_not_sent()
+    {
+        server.Response = FakeServer.Xml(FakeServer.Item("Token", ("number", "TK1")));
+        var token = new Token { tokenType = Constants.Token.TYPE_SHOP };
+        foreach (var name in new[] { "shopURL", "vendorNumber", "oAuth", "customerPortalURL" })
+            token.tokenProperties[name] = "x";
+
+        TokenService.create(server.Context(), token);
+
+        Assert.Equal("tokenType=SHOP", server.Last.Body);
+    }
+
+    [Fact]
     public void Unexpected_item_type_is_rejected()
     {
         server.Response = FakeServer.Xml(FakeServer.Item("Product", ("number", "P1")));
