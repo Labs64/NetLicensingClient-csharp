@@ -9,7 +9,7 @@ public record Recorded(string Method, string PathAndQuery, string Body, string? 
 /// <summary>Local HTTP server that records requests and replies with a canned response.</summary>
 public sealed class FakeServer : IDisposable
 {
-    private readonly HttpListener listener = new();
+    private readonly HttpListener listener;
 
     public List<Recorded> Requests { get; } = new();
     public int Status { get; set; } = 200;
@@ -24,15 +24,33 @@ public sealed class FakeServer : IDisposable
 
     public FakeServer()
     {
-        var probe = new TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
-        var port = ((IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
-
+        (listener, var port) = Listen();
         BaseUrl = $"http://localhost:{port}/core/v2/rest";
-        listener.Prefixes.Add($"http://localhost:{port}/");
-        listener.Start();
         _ = Task.Run(Serve);
+    }
+
+    // HttpListener cannot bind to port 0, and the port found free can be taken before it starts: try another one.
+    private static (HttpListener, int) Listen()
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            var probe = new TcpListener(IPAddress.Loopback, 0);
+            probe.Start();
+            var port = ((IPEndPoint)probe.LocalEndpoint).Port;
+            probe.Stop();
+
+            var candidate = new HttpListener();
+            candidate.Prefixes.Add($"http://localhost:{port}/");
+            try
+            {
+                candidate.Start();
+                return (candidate, port);
+            }
+            catch (HttpListenerException) when (attempt < 10)
+            {
+                candidate.Close();
+            }
+        }
     }
 
     public Context Context() => new()
